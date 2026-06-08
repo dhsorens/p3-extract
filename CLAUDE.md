@@ -49,10 +49,11 @@ source env.sh           # activates opam switch + exports CHARON_BIN/AENEAS_BIN/
 2. **Run** `scripts/extract.sh <crate>` (e.g. `scripts/extract.sh p3-util`).
 3. **Classify** the first failure from `harness/crates/<crate>/STATE` (`stage=charon|aeneas|lean`):
    - read the matching log in `logs/<crate>/<ts>-<stage>.log`.
-4. **Decide the fix:**
-   - SIMD / `unsafe` / asm item → **opaque-mask**: add flags to `harness/crates/<crate>/charon-flags`. No fork edit.
-   - Charon mistranslation / panic on supported Rust → **edit `repos/charon`**.
-   - Aeneas crash / backend gap / bad Lean codegen / Lean typecheck error → **edit `repos/aeneas`**.
+4. **Triage the failing item into A / B / C, then fix accordingly:**
+   - **A — opaque OK:** SIMD/AVX/AVX512/NEON/packed intrinsics; `unsafe` raw-pointer deref/casts/transmute; inline `asm`. → opaque-mask in `harness/crates/<crate>/charon-flags`.
+   - **C — opaque OK:** `serde`/`serde_core` (de)serialization, `core::fmt`/`Debug`. → mask.
+   - **B — MUST FIX, never mask:** any safe-Rust functionality (closures `Fn`/`FnMut`/`FnOnce`, closures returning borrows, custom iterators like `ExactSizeIterator`, `const` blocks with control flow, string `Pattern`, generic trait-impl bodies). → **edit the fork**: charon mistranslation → `repos/charon`; aeneas crash / backend gap / bad Lean codegen / Lean typecheck error → `repos/aeneas` (often `backends/lean` core model).
+   - When unsure B vs A: **default to fix** unless it's literally SIMD / `unsafe` ptr ops / inline asm / (de)serialization.
 5. **Record** an issue: `issues/ISSUE-NNNN-<slug>.md` (template below).
 6. **Implement** the fix.
 7. **Rebuild only what changed:**
@@ -63,10 +64,12 @@ source env.sh           # activates opam switch + exports CHARON_BIN/AENEAS_BIN/
 8. **Re-run** `scripts/extract.sh <crate>`; loop until `lean-ok`.
 9. **Record** outcome: `scripts/status.sh` (updates ROADMAP + issues/INDEX), close the issue.
 
-**Decision rule — flag vs fork-edit vs upstream:** SIMD/unsafe → *always* opaque-mask. A pipeline
-correctness bug → fork-edit; mark the issue **upstream-worthy** if it's general (not Plonky3-specific)
-and file a PR to `AeneasVerif/*` *after* the crate goes green. Don't flag-mask a real bug that other
-crates will also hit; don't fork-edit to paper over something a flag handles.
+**Decision rule (STRICT) — mask only A/C; fix B:** opaque/exclude is allowed ONLY for category A
+(SIMD/`unsafe`/asm) and C (serde/fmt). A category-B failure (any safe-Rust functional code) is
+**fixed in the fork, never masked** — that is the substance of this project, and downstream crates
+depend on those items being genuinely modeled. B fixes are general (not Plonky3-specific) →
+mark the issue **upstream-worthy** and file a PR to `AeneasVerif/*` *after* the crate goes green.
+Getting a crate green by masking B is NOT "done" — audit `charon-flags` to confirm only A/C entries.
 
 ---
 
