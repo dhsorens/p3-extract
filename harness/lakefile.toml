@@ -1,0 +1,13 @@
+# Shared lake package for ALL Plonky3 crate extractions.
+# Aeneas (and its Mathlib dependency) build ONCE here and are reused across every crate.
+# `scripts/extract.sh` appends one [[lean_lib]] per crate (name = PascalCase crate, srcDir = src).
+name = "p3"
+defaultTargets = []
+
+[[require]]
+name = "aeneas"
+path = "../repos/aeneas/backends/lean"
+
+[[lean_lib]]
+name = "P3Util"
+srcDir = "src"

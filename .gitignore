@@ -1,0 +1,24 @@
+# Forks and Plonky3 clone — large, rebuilt, tracked as separate GitHub repos.
+# Their pinned commits are recorded in CLAUDE.md (PINS section).
+/repos/
+
+# Local OCaml switch
+/.opam-switch/
+
+# Extraction logs (timestamped, noisy)
+/logs/
+
+# Build artifacts
+**/target/
+**/.lake/
+*.llbc
+
+# Shared harness lake package build dir + per-crate LLBC (reproducible from extraction).
+# We DO track harness/{lakefile.toml,lean-toolchain}, harness/src/**, and
+# harness/crates/<crate>/{charon-flags,STATE}.
+harness/.lake/
+harness/lake-manifest.json
+harness/crates/*/llbc/
+harness/src/**/.*.autopromoted
+
+.DS_Store
