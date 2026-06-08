@@ -15,6 +15,11 @@ set_option maxRecDepth 2048
 
 namespace p3_util
 
+/-- [p3_util::iter_next_chunk_padded::closure]
+    Source: 'util/src/lib.rs', lines 500:18-504:5 -/
+def iter_next_chunk_padded.closure (T : Type) (T2 : Type) (N : Std.Usize) :=
+  Array (core.mem.maybe_uninit.MaybeUninit T) N × Std.Usize × T
+
 /-- [p3_util::iter_array_chunks_padded::closure]
     Source: 'util/src/lib.rs', lines 521:18-521:68 -/
 def iter_array_chunks_padded.closure (T : Type) (T2 : Type) (Clause1_IntoIter :
@@ -26,5 +31,45 @@ def iter_array_chunks_padded.closure (T : Type) (T2 : Type) (Clause1_IntoIter :
     Visibility: public -/
 @[reducible]
 def DisjointMutPtr (T : Type) := MutRawPtr T
+
+/-- [p3_util::linear_map::LinearMap]
+    Source: 'util/src/linear_map.rs', lines 17:0-20:2
+    Visibility: public -/
+@[reducible]
+def linear_map.LinearMap (K : Type) (V : Type) := alloc.vec.Vec (K × V)
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::closure]
+    Source: 'util/src/linear_map.rs', lines 31:31-31:48 -/
+@[reducible]
+def linear_map.LinearMap.index_of.closure (K : Type) (V : Type) := K
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get::closure]
+    Source: 'util/src/linear_map.rs', lines 50:29-50:49 -/
+@[reducible]
+def linear_map.LinearMap.get.closure (K : Type) (V : Type) :=
+  linear_map.LinearMap K V
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get_mut::closure]
+    Source: 'util/src/linear_map.rs', lines 59:29-59:53 -/
+@[reducible]
+def linear_map.LinearMap.get_mut.closure (K : Type) (V : Type) :=
+  alloc.vec.Vec (K × V)
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::closure]
+    Source: 'util/src/linear_map.rs', lines 97:26-97:36 -/
+@[reducible]
+def linear_map.LinearMap.values.closure (K : Type) (V : Type) := Unit
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::closure]
+    Source: 'util/src/linear_map.rs', lines 104:26-104:36 -/
+@[reducible]
+def linear_map.LinearMap.keys.closure (K : Type) (V : Type) := Unit
+
+/-- [p3_util::zip_eq::ZipEq]
+    Source: 'util/src/zip_eq.rs', lines 5:0-8:1
+    Visibility: public -/
+structure zip_eq.ZipEq (A : Type) (B : Type) where
+  a : A
+  b : B
 
 end p3_util

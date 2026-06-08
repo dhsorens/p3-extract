@@ -1,20 +1,17 @@
-# ISSUE-0002: aeneas — closures returning borrows / iterator Item type-vars
+# ISSUE-0002: aeneas — closures (FnMut/FnOnce), closures returning borrows, iterator Item type-var
 
-- **Crate / tier:** first seen in p3-util (Tier 0) `linear_map`; expected to recur widely
-- **Stage:** aeneas + lean
-- **Symptom:**
-  - `Could not find: type_var_id: 2 from ExtractBase.Item` (linear_map `from_iter`, `keys`, `values`)
-  - `Can't end abstraction N as it is set as non-endable` (linear_map `index_of` and refs)
-  - downstream Lean: `closure K V` type mismatches (`expected a product type, got Option V`)
-- **Root cause:** Two distinct aeneas limitations: (1) resolving the associated `Item` type-var
-  in generic iterator-adapter trait-impl bodies; (2) the "backward function / non-endable
-  abstraction" borrow model when a closure returns a borrow into the captured collection
-  (`keys`/`values` return `impl Iterator<Item = &V>`).
-- **Fix location:** `repos/aeneas` (genuine codegen/borrow-model gap) — for now masked via
-  `harness/crates/p3-util/charon-flags` (`--exclude 'p3_util::linear_map::*'`).
-- **Fix type:** opaque-mask now; **aeneas-codefix** later
-- **Decision:** Mask to get the crate green. This is a real, general aeneas limitation, NOT
-  Plonky3-specific → **upstream-worthy**; revisit as an aeneas fork fix once more crates show
-  the same pattern and we understand the priority.
-- **Status:** open (masked-locally)
-- **Re-test:** unmask in p3-util charon-flags, `scripts/extract.sh p3-util`
+- **Crate / tier:** first seen in p3-util (Tier 0) `linear_map`, `apply_to_chunks`, `iter_next_chunk_*`; expected to recur widely
+- **Stage:** aeneas
+- **Category:** B (must fix in fork — safe Rust)
+- **Symptoms (exact):**
+  - `Could not find: type_var_id: 2 from ExtractBase.Item` — `linear_map.rs:123` (`from_iter` loop) and the `keys`/`values` adapters; the closure body references the iterator's associated `Item` type-var which isn't in scope at extraction.
+  - `Can't end abstraction N as it is set as non-endable` — `linear_map.rs:31` (`index_of`), `:97`/`:104` (`values`/`keys`). These return `impl Iterator<Item = &V>`; the closure captures/returns a borrow into the map and aeneas's backward-function/borrow model rejects it.
+  - `Could not translate the body of function … ::values/keys/index_of::{impl FnMut<…> …}::call_mut because of previous error` — the `FnMut` closure-impl bodies.
+  - `Internal error` at `apply_to_chunks` (lib.rs:470, `H: FnMut(&[I::Item])`) — Compiler source `Translate.ml:289`.
+- **Root cause:** aeneas's handling of closures — specifically (1) `FnMut`/`FnOnce` closure-impl body translation, (2) closures that capture or return **borrows** (the non-endable-abstraction borrow model), and (3) resolving the iterator associated `Item` type-var inside generic adapter bodies.
+- **Fix location:** `repos/aeneas/src` — closure translation and `symbolic/SymbolicToPure.ml` (backward functions / borrow handling); `Translate.ml:289` for the closure internal-error. **Deepest** of the p3-util B items — likely needs real design work; scope carefully before editing.
+- **Fix type:** aeneas-codefix
+- **Decision:** General aeneas limitation, not Plonky3-specific → **upstream-worthy**. Tackle after the cheaper core-model gap (ISSUE-0003).
+- **Status:** open (diagnosed; not yet fixed)
+- **Re-test:** `scripts/extract.sh p3-util`
+- **Note:** charon translates all of these without error — purely aeneas-side.

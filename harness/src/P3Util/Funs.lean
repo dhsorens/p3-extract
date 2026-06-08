@@ -19,6 +19,38 @@ noncomputable section
 
 namespace p3_util
 
+/-- Trait implementation: [core::fmt::{impl core::fmt::Debug for (U, T)}]
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 3087:12-3087:57
+    Name pattern: [core::fmt::Debug<(@U, @T)>] -/
+@[reducible, rust_trait_impl "core::fmt::Debug<(@U, @T)>"]
+def Pair.Insts.CoreFmtDebug {U : Type} {T : Type} (DebugInst : core.fmt.Debug
+  U) (DebugInst1 : core.fmt.Debug T) : core.fmt.Debug (U × T) := {
+  fmt := Pair.Insts.CoreFmtDebug.fmt DebugInst DebugInst1
+}
+
+/-- Trait implementation: [core::mem::maybe_uninit::{impl core::clone::Clone for core::mem::maybe_uninit::MaybeUninit<T>}]
+    Source: '/rustc/library/core/src/mem/maybe_uninit.rs', lines 361:0-361:38
+    Name pattern: [core::clone::Clone<core::mem::maybe_uninit::MaybeUninit<@T>>] -/
+@[reducible, rust_trait_impl
+  "core::clone::Clone<core::mem::maybe_uninit::MaybeUninit<@T>>"]
+def core.mem.maybe_uninit.MaybeUninit.Insts.CoreCloneClone {T : Type}
+  (markerCopyInst : core.marker.Copy T) : core.clone.Clone
+  (core.mem.maybe_uninit.MaybeUninit T) := {
+  clone := core.mem.maybe_uninit.MaybeUninit.Insts.CoreCloneClone.clone
+    markerCopyInst
+}
+
+/-- Trait implementation: [core::option::{impl core::cmp::PartialEq<core::option::Option<T>> for core::option::Option<T>}]
+    Source: '/rustc/library/core/src/option.rs', lines 2438:0-2438:56
+    Name pattern: [core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>] -/
+@[reducible, rust_trait_impl
+  "core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>"]
+def core.option.Option.Insts.CoreCmpPartialEqOption {T : Type}
+  (cmpPartialEqInst : core.cmp.PartialEq T T) : core.cmp.PartialEq (Option T)
+  (Option T) := {
+  eq := core.option.Option.Insts.CoreCmpPartialEqOption.eq cmpPartialEqInst
+}
+
 /-- [p3_util::log2_ceil_usize]:
     Source: 'util/src/lib.rs', lines 24:0-26:1
     Visibility: public -/
@@ -282,6 +314,127 @@ def reverse_slice_index_bits
             ok (index_mut_back vals_with_offset1)
           else ok vals2
         reverse_slice_index_bits_chunks vals3 lb_num_chunks lb_chunk_size
+
+/-- [p3_util::iter_next_chunk_erased]: loop body 0:
+    Source: 'util/src/lib.rs', lines 1:0-459:5 -/
+@[rust_loop_body]
+def iter_next_chunk_erased_loop.body
+  {I : Type} {Clause0_Item : Type} {BUFLEN : Std.Usize}
+  (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator I
+  Clause0_Item) (iter : I)
+  (buf : Array (core.mem.maybe_uninit.MaybeUninit Clause0_Item) BUFLEN)
+  (i : Std.Usize) :
+  Result (ControlFlow (I × (Array (core.mem.maybe_uninit.MaybeUninit
+    Clause0_Item) BUFLEN) × Std.Usize) (I × (Array
+    (core.mem.maybe_uninit.MaybeUninit Clause0_Item) BUFLEN) × Std.Usize))
+  := do
+  if i < BUFLEN
+  then
+    let (o, iter1) ← coreitertraitsiteratorIteratorInst.next iter
+    match o with
+    | none => ok (done (iter1, buf, i))
+    | some c =>
+      let (s, to_slice_mut_back) ← lift (Array.to_slice_mut buf)
+      let (mu, get_unchecked_mut_back) ←
+        core.slice.Slice.get_unchecked_mut
+          (core.slice.index.SliceIndexUsizeSlice
+          (core.mem.maybe_uninit.MaybeUninit Clause0_Item)) s i
+      let (t, write_back) ← core.mem.maybe_uninit.MaybeUninit.write mu c
+      let i1 ← core.num.Usize.unchecked_add i 1#usize
+      let mu1 := write_back t
+      let s1 := get_unchecked_mut_back mu1
+      let buf1 := to_slice_mut_back s1
+      ok (cont (iter1, buf1, i1))
+  else ok (done (iter, buf, i))
+
+/-- [p3_util::iter_next_chunk_erased]: loop 0:
+    Source: 'util/src/lib.rs', lines 1:0-459:5 -/
+@[rust_loop]
+def iter_next_chunk_erased_loop
+  {I : Type} {Clause0_Item : Type} {BUFLEN : Std.Usize}
+  (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator I
+  Clause0_Item) (iter : I)
+  (buf : Array (core.mem.maybe_uninit.MaybeUninit Clause0_Item) BUFLEN)
+  (i : Std.Usize) :
+  Result (I × (Array (core.mem.maybe_uninit.MaybeUninit Clause0_Item) BUFLEN)
+    × Std.Usize)
+  := do
+  loop
+    (fun (iter1, buf1, i1) => iter_next_chunk_erased_loop.body
+      coreitertraitsiteratorIteratorInst iter1 buf1 i1)
+    (iter, buf, i)
+
+/-- [p3_util::iter_next_chunk_erased]:
+    Source: 'util/src/lib.rs', lines 439:0-461:1 -/
+def iter_next_chunk_erased
+  {I : Type} {Clause0_Item : Type} (BUFLEN : Std.Usize)
+  (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator I
+  Clause0_Item) (coremarkerCopyInst : core.marker.Copy Clause0_Item) 
+  (iter : I) :
+  Result (((Array (core.mem.maybe_uninit.MaybeUninit Clause0_Item) BUFLEN) ×
+    Std.Usize) × I)
+  := do
+  let mu ← core.mem.maybe_uninit.MaybeUninit.uninit Clause0_Item
+  let buf := Array.repeat BUFLEN mu
+  let (iter1, buf1, i) ←
+    iter_next_chunk_erased_loop coreitertraitsiteratorIteratorInst iter buf
+      0#usize
+  ok ((buf1, i), iter1)
+
+/-- [p3_util::iter_next_chunk_padded::{impl core::ops::function::FnOnce<(), [T; N]> for p3_util::iter_next_chunk_padded::closure<'_0, '_1, '_2, T, T2, N>}::call_once]:
+    Source: 'util/src/lib.rs', lines 500:18-504:5 -/
+def
+  iter_next_chunk_padded.closure.Insts.CoreOpsFunctionFnOnceTupleArray.call_once
+  {T : Type} {T2 : Type} {N : Std.Usize} (coremarkerCopyInst : core.marker.Copy
+  T) (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator
+  T2 T) (c : iter_next_chunk_padded.closure T T2 N) (_ : Unit) :
+  Result ((Array T N) × (iter_next_chunk_padded.closure T T2 N))
+  := do
+  let (a, i, t) := c
+  let (s, index_mut_back) ←
+    core.array.Array.index_mut (core.ops.index.IndexMutSlice
+      (core.slice.index.SliceIndexRangeFromUsizeSlice
+      (core.mem.maybe_uninit.MaybeUninit T))) a { start := i }
+  let mu ← core.mem.maybe_uninit.MaybeUninit.new t
+  let s1 ←
+    core.slice.Slice.fill
+      (core.mem.maybe_uninit.MaybeUninit.Insts.CoreCloneClone
+      coremarkerCopyInst) s mu
+  let a1 := index_mut_back s1
+  let a2 ← core.mem.transmute_copy (Array T N) a1
+  ok (a2, (a1, i, t))
+
+/-- Trait implementation: [p3_util::iter_next_chunk_padded::{impl core::ops::function::FnOnce<(), [T; N]> for p3_util::iter_next_chunk_padded::closure<'_0, '_1, '_2, T, T2, N>}]
+    Source: 'util/src/lib.rs', lines 500:18-504:5 -/
+@[reducible]
+def iter_next_chunk_padded.closure.Insts.CoreOpsFunctionFnOnceTupleArray {T :
+  Type} {T2 : Type} (N : Std.Usize) (coremarkerCopyInst : core.marker.Copy T)
+  (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator T2
+  T) : core.ops.function.FnOnce (iter_next_chunk_padded.closure T T2 N) Unit
+  (Array T N) := {
+  call_once :=
+    iter_next_chunk_padded.closure.Insts.CoreOpsFunctionFnOnceTupleArray.call_once
+    coremarkerCopyInst coreitertraitsiteratorIteratorInst
+}
+
+/-- [p3_util::iter_next_chunk_padded]:
+    Source: 'util/src/lib.rs', lines 495:0-505:1 -/
+def iter_next_chunk_padded
+  {T : Type} {T2 : Type} (N : Std.Usize) (coremarkerCopyInst : core.marker.Copy
+  T) (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator
+  T2 T) (iter : T2) (default : T) :
+  Result ((Option (Array T N)) × T2)
+  := do
+  let (p, iter1) ←
+    iter_next_chunk_erased N coreitertraitsiteratorIteratorInst
+      coremarkerCopyInst iter
+  let (arr, n) := p
+  let (o, _) ←
+    core.bool.Bool.then
+      (iter_next_chunk_padded.closure.Insts.CoreOpsFunctionFnOnceTupleArray N
+      coremarkerCopyInst coreitertraitsiteratorIteratorInst) (n != 0#usize)
+      (arr, n, default)
+  ok (o, iter1)
 
 /-- [p3_util::iter_array_chunks_padded::{impl core::ops::function::FnMut<(), core::option::Option<[T; N]>> for p3_util::iter_array_chunks_padded::closure<T, T2, Clause1_IntoIter, N>}::call_mut]:
     Source: 'util/src/lib.rs', lines 521:18-521:68 -/
@@ -631,5 +784,682 @@ def DisjointMutPtr.slice_mut
   let p ← core.ptr.mut_ptr.RawPtrMutT.add self offset
   let (s, _) ← core.slice.raw.from_raw_parts_mut p len
   ok s
+
+/-- [p3_util::linear_map::{impl core::fmt::Debug for p3_util::linear_map::LinearMap<K, V>}::fmt]:
+    Source: 'util/src/linear_map.rs', lines 16:9-16:14
+    Visibility: public -/
+def linear_map.LinearMap.Insts.CoreFmtDebug.fmt
+  {K : Type} {V : Type} (corefmtDebugInst : core.fmt.Debug K)
+  (corefmtDebugInst1 : core.fmt.Debug V) (self : linear_map.LinearMap K V)
+  (f : core.fmt.Formatter) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  := do
+  let dyn :=
+    Dyn.mk _ (core.fmt.DebugShared (core.fmt.DebugVec (Pair.Insts.CoreFmtDebug
+      corefmtDebugInst corefmtDebugInst1))) self
+  core.fmt.Formatter.debug_tuple_field1_finish f (toStr "LinearMap") dyn
+
+/-- Trait implementation: [p3_util::linear_map::{impl core::fmt::Debug for p3_util::linear_map::LinearMap<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 16:9-16:14 -/
+@[reducible]
+def linear_map.LinearMap.Insts.CoreFmtDebug {K : Type} {V : Type}
+  (corefmtDebugInst : core.fmt.Debug K) (corefmtDebugInst1 : core.fmt.Debug V)
+  : core.fmt.Debug (linear_map.LinearMap K V) := {
+  fmt := linear_map.LinearMap.Insts.CoreFmtDebug.fmt corefmtDebugInst
+    corefmtDebugInst1
+}
+
+/-- [p3_util::linear_map::{impl core::default::Default for p3_util::linear_map::LinearMap<K, V>}::default]:
+    Source: 'util/src/linear_map.rs', lines 23:4-25:5
+    Visibility: public -/
+def linear_map.LinearMap.Insts.CoreDefaultDefault.default
+  (K : Type) (V : Type) : Result (linear_map.LinearMap K V) := do
+  let v ← alloc.vec.Vec.Insts.CoreDefaultDefault.default (K × V)
+  ok v
+
+/-- Trait implementation: [p3_util::linear_map::{impl core::default::Default for p3_util::linear_map::LinearMap<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 22:0-26:1 -/
+@[reducible]
+def linear_map.LinearMap.Insts.CoreDefaultDefault (K : Type) (V : Type) :
+  core.default.Default (linear_map.LinearMap K V) := {
+  default := linear_map.LinearMap.Insts.CoreDefaultDefault.default K V
+}
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::{impl core::ops::function::FnMut<(&'_ (K, V),), bool> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::closure<'_0, '_1, K, V>}::call_mut]:
+    Source: 'util/src/linear_map.rs', lines 31:31-31:48 -/
+def
+  linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairBool.call_mut
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.index_of.closure K V) (tupled_args : (K × V)) :
+  Result (Bool × (linear_map.LinearMap.index_of.closure K V))
+  := do
+  sorry
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::{impl core::ops::function::FnOnce<(&'_ (K, V),), bool> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::closure<'_0, '_1, K, V>}::call_once]:
+    Source: 'util/src/linear_map.rs', lines 31:31-31:48 -/
+def
+  linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairBool.call_once
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.index_of.closure K V) (p : (K × V)) :
+  Result Bool
+  := do
+  let (b, _) ←
+    linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairBool.call_mut
+      corecmpEqInst c p
+  ok b
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::{impl core::ops::function::FnOnce<(&'_ (K, V),), bool> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::closure<'_0, '_1, K, V>}]
+    Source: 'util/src/linear_map.rs', lines 31:31-31:48 -/
+@[reducible]
+def
+  linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairBool
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnOnce (linear_map.LinearMap.index_of.closure K V) (K × V)
+  Bool := {
+  call_once :=
+    linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairBool.call_once
+    corecmpEqInst
+}
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::{impl core::ops::function::FnMut<(&'_ (K, V),), bool> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of::closure<'_0, '_1, K, V>}]
+    Source: 'util/src/linear_map.rs', lines 31:31-31:48 -/
+@[reducible]
+def
+  linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairBool
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnMut (linear_map.LinearMap.index_of.closure K V) (K × V)
+  Bool := {
+  FnOnceInst :=
+    linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairBool
+    V corecmpEqInst
+  call_mut :=
+    linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairBool.call_mut
+    corecmpEqInst
+}
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::index_of]:
+    Source: 'util/src/linear_map.rs', lines 30:4-32:5 -/
+def linear_map.LinearMap.index_of
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) (k : K) :
+  Result (Option Std.Usize)
+  := do
+  let s := alloc.vec.Vec.deref self
+  let i ← core.slice.Slice.iter s
+  let (o, _) ←
+    core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.position
+      (linear_map.LinearMap.index_of.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairBool
+      V corecmpEqInst) i k
+  ok o
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::new]:
+    Source: 'util/src/linear_map.rs', lines 35:4-37:5
+    Visibility: public -/
+def linear_map.LinearMap.new
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  Result (linear_map.LinearMap K V)
+  := do
+  linear_map.LinearMap.Insts.CoreDefaultDefault.default K V
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::with_capacity]:
+    Source: 'util/src/linear_map.rs', lines 40:4-42:5
+    Visibility: public -/
+def linear_map.LinearMap.with_capacity
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) (capacity : Std.Usize)
+  :
+  Result (linear_map.LinearMap K V)
+  := do
+  let v := alloc.vec.Vec.with_capacity (K × V) capacity
+  ok v
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get::{impl core::ops::function::FnOnce<(usize,), &'_ V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get::closure<'_0, K, V>}::call_once]:
+    Source: 'util/src/linear_map.rs', lines 50:29-50:49 -/
+def
+  linear_map.LinearMap.get.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeSharedV.call_once
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.get.closure K V) (tupled_args : Std.Usize) :
+  Result V
+  := do
+  let (_, t) ←
+    alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (K × V)) c
+      tupled_args
+  ok t
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get::{impl core::ops::function::FnOnce<(usize,), &'_ V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get::closure<'_0, K, V>}]
+    Source: 'util/src/linear_map.rs', lines 50:29-50:49 -/
+@[reducible]
+def
+  linear_map.LinearMap.get.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeSharedV
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnOnce (linear_map.LinearMap.get.closure K V) Std.Usize V
+  := {
+  call_once :=
+    linear_map.LinearMap.get.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeSharedV.call_once
+    corecmpEqInst
+}
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get]:
+    Source: 'util/src/linear_map.rs', lines 49:4-51:5
+    Visibility: public -/
+def linear_map.LinearMap.get
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) (k : K) :
+  Result (Option V)
+  := do
+  let o ← linear_map.LinearMap.index_of corecmpEqInst self k
+  core.option.Option.map
+    (linear_map.LinearMap.get.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeSharedV
+    V corecmpEqInst) o self
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get_mut::{impl core::ops::function::FnOnce<(usize,), &'_ mut V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get_mut::closure<'_0, K, V>}::call_once]:
+    Source: 'util/src/linear_map.rs', lines 59:29-59:53 -/
+def
+  linear_map.LinearMap.get_mut.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeMutV.call_once
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.get_mut.closure K V) (tupled_args : Std.Usize) :
+  Result (V × (V → linear_map.LinearMap.get_mut.closure K V))
+  := do
+  let (p, index_mut_back) ←
+    alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice (K × V)) c
+      tupled_args
+  let (t, t1) := p
+  let back := fun t2 => let v := index_mut_back (t, t2)
+                        v
+  ok (t1, back)
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get_mut::{impl core::ops::function::FnOnce<(usize,), &'_ mut V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get_mut::closure<'_0, K, V>}]
+    Source: 'util/src/linear_map.rs', lines 59:29-59:53 -/
+@[reducible]
+def
+  linear_map.LinearMap.get_mut.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeMutV
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnOnce (linear_map.LinearMap.get_mut.closure K V) Std.Usize
+  V := {
+  call_once :=
+    linear_map.LinearMap.get_mut.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeMutV.call_once
+    corecmpEqInst
+}
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get_mut]:
+    Source: 'util/src/linear_map.rs', lines 58:4-60:5
+    Visibility: public -/
+def linear_map.LinearMap.get_mut
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) (k : K) :
+  Result ((Option V) × (Option V → linear_map.LinearMap K V))
+  := do
+  let o ← linear_map.LinearMap.index_of corecmpEqInst self k
+  let (o1, _, c) ←
+    core.option.Option.map
+      (linear_map.LinearMap.get_mut.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeMutV
+      V corecmpEqInst) o self
+  let back := fun o2 => c
+  ok (o1, back)
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::insert]:
+    Source: 'util/src/linear_map.rs', lines 68:4-76:5
+    Visibility: public -/
+def linear_map.LinearMap.insert
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) (k : K) (v : V) :
+  Result ((Option V) × (linear_map.LinearMap K V))
+  := do
+  let (o, get_mut_back) ← linear_map.LinearMap.get_mut corecmpEqInst self k
+  match o with
+  | none =>
+    let self1 := get_mut_back none
+    let v1 ← alloc.vec.Vec.push self1 (k, v)
+    ok (none, v1)
+  | some vv =>
+    let (v1, vv1) := core.mem.swap v vv
+    let self1 := get_mut_back (some vv1)
+    ok (some v1, self1)
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::get_or_insert_with]:
+    Source: 'util/src/linear_map.rs', lines 84:4-91:5
+    Visibility: public -/
+def linear_map.LinearMap.get_or_insert_with
+  {K : Type} {V : Type} {T2 : Type} (corecmpEqInst : core.cmp.Eq K)
+  (coreopsfunctionFnOnceT2TupleVInst : core.ops.function.FnOnce T2 Unit V)
+  (self : linear_map.LinearMap K V) (k : K) (f : T2) :
+  Result (V × (V → linear_map.LinearMap K V))
+  := do
+  let o ← linear_map.LinearMap.index_of corecmpEqInst self k
+  match o with
+  | none =>
+    let t ← coreopsfunctionFnOnceT2TupleVInst.call_once f ()
+    let v ← alloc.vec.Vec.push self (k, t)
+    let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut v)
+    let (o1, last_mut_back) ← core.slice.Slice.last_mut s
+    let (p, unwrap_back) ← core.option.Option.unwrap o1
+    let (t1, t2) := p
+    let back :=
+      fun t3 =>
+        let o2 := unwrap_back (t1, t3)
+        let s1 := last_mut_back o2
+        let v1 := deref_mut_back s1
+        v1
+    ok (t2, back)
+  | some idx =>
+    let (p, index_mut_back) ←
+      alloc.vec.Vec.index_mut (core.slice.index.SliceIndexUsizeSlice (K × V))
+        self idx
+    let (t, t1) := p
+    let back := fun t2 => let v := index_mut_back (t, t2)
+                          v
+    ok (t1, back)
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::{impl core::ops::function::FnMut<(&'_ (K, V),), &'_ V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::closure<K, V>}::call_mut]:
+    Source: 'util/src/linear_map.rs', lines 97:26-97:36 -/
+def
+  linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedV.call_mut
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.values.closure K V) (tupled_args : (K × V)) :
+  Result (V × (linear_map.LinearMap.values.closure K V))
+  := do
+  sorry
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::{impl core::ops::function::FnOnce<(&'_ (K, V),), &'_ V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::closure<K, V>}::call_once]:
+    Source: 'util/src/linear_map.rs', lines 97:26-97:36 -/
+def
+  linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedV.call_once
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.values.closure K V) (p : (K × V)) :
+  Result V
+  := do
+  let (t, _) ←
+    linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedV.call_mut
+      corecmpEqInst c p
+  ok t
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::{impl core::ops::function::FnOnce<(&'_ (K, V),), &'_ V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::closure<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 97:26-97:36 -/
+@[reducible]
+def
+  linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedV
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnOnce (linear_map.LinearMap.values.closure K V) (K × V) V
+  := {
+  call_once :=
+    linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedV.call_once
+    corecmpEqInst
+}
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::{impl core::ops::function::FnMut<(&'_ (K, V),), &'_ V> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values::closure<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 97:26-97:36 -/
+@[reducible]
+def
+  linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedV
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnMut (linear_map.LinearMap.values.closure K V) (K × V) V
+  := {
+  FnOnceInst :=
+    linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedV
+    V corecmpEqInst
+  call_mut :=
+    linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedV.call_mut
+    corecmpEqInst
+}
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::values]:
+    Source: 'util/src/linear_map.rs', lines 96:4-98:5
+    Visibility: public -/
+def linear_map.LinearMap.values
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) :
+  Result (core.iter.adapters.map.Map (core.slice.iter.Iter (K × V))
+    (linear_map.LinearMap.values.closure K V))
+  := do
+  let s := alloc.vec.Vec.deref self
+  let i ← core.slice.Slice.iter s
+  core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.map
+    (linear_map.LinearMap.values.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedV
+    V corecmpEqInst) i ()
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::{impl core::ops::function::FnMut<(&'_ (K, V),), &'_ K> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::closure<K, V>}::call_mut]:
+    Source: 'util/src/linear_map.rs', lines 104:26-104:36 -/
+def
+  linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedK.call_mut
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.keys.closure K V) (tupled_args : (K × V)) :
+  Result (K × (linear_map.LinearMap.keys.closure K V))
+  := do
+  sorry
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::{impl core::ops::function::FnOnce<(&'_ (K, V),), &'_ K> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::closure<K, V>}::call_once]:
+    Source: 'util/src/linear_map.rs', lines 104:26-104:36 -/
+def
+  linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedK.call_once
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (c : linear_map.LinearMap.keys.closure K V) (p : (K × V)) :
+  Result K
+  := do
+  let (t, _) ←
+    linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedK.call_mut
+      corecmpEqInst c p
+  ok t
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::{impl core::ops::function::FnOnce<(&'_ (K, V),), &'_ K> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::closure<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 104:26-104:36 -/
+@[reducible]
+def
+  linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedK
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnOnce (linear_map.LinearMap.keys.closure K V) (K × V) K
+  := {
+  call_once :=
+    linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedK.call_once
+    corecmpEqInst
+}
+
+/-- Trait implementation: [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::{impl core::ops::function::FnMut<(&'_ (K, V),), &'_ K> for p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys::closure<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 104:26-104:36 -/
+@[reducible]
+def
+  linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedK
+  {K : Type} (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.ops.function.FnMut (linear_map.LinearMap.keys.closure K V) (K × V) K
+  := {
+  FnOnceInst :=
+    linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnOnceTupleSharedPairSharedK
+    V corecmpEqInst
+  call_mut :=
+    linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedK.call_mut
+    corecmpEqInst
+}
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::keys]:
+    Source: 'util/src/linear_map.rs', lines 103:4-105:5
+    Visibility: public -/
+def linear_map.LinearMap.keys
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) :
+  Result (core.iter.adapters.map.Map (core.slice.iter.Iter (K × V))
+    (linear_map.LinearMap.keys.closure K V))
+  := do
+  let s := alloc.vec.Vec.deref self
+  let i ← core.slice.Slice.iter s
+  core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.map
+    (linear_map.LinearMap.keys.closure.Insts.CoreOpsFunctionFnMutTupleSharedPairSharedK
+    V corecmpEqInst) i ()
+
+/-- [p3_util::linear_map::{p3_util::linear_map::LinearMap<K, V>}::iter]:
+    Source: 'util/src/linear_map.rs', lines 110:4-112:5
+    Visibility: public -/
+def linear_map.LinearMap.iter
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) :
+  Result (core.slice.iter.Iter (K × V))
+  := do
+  let s := alloc.vec.Vec.deref self
+  core.slice.Slice.iter s
+
+/-- [p3_util::linear_map::{impl core::iter::traits::collect::FromIterator<(K, V)> for p3_util::linear_map::LinearMap<K, V>}::from_iter]: loop body 0:
+    Source: 'util/src/linear_map.rs', lines 123:8-125:9
+    Visibility: public -/
+@[rust_loop_body]
+def
+  linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter_loop.body
+  {K : Type} {V : Type} {Clause1_IntoIter : Type} (corecmpEqInst : core.cmp.Eq
+  K) (coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst :
+  core.iter.traits.collect.IntoIterator
+  sorry /- Could not find: type_var_id: 2 from ExtractBase.Item-/ (K × V)
+  Clause1_IntoIter) (iter : Clause1_IntoIter) (me : linear_map.LinearMap K V) :
+  Result (ControlFlow (Clause1_IntoIter × (linear_map.LinearMap K V))
+    (linear_map.LinearMap K V))
+  := do
+  let (o, iter1) ←
+    coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst.iteratorInst.next
+      iter
+  match o with
+  | none => ok (done me)
+  | some p =>
+    let (k, v) := p
+    let (_, me1) ← linear_map.LinearMap.insert corecmpEqInst me k v
+    ok (cont (iter1, me1))
+
+/-- [p3_util::linear_map::{impl core::iter::traits::collect::FromIterator<(K, V)> for p3_util::linear_map::LinearMap<K, V>}::from_iter]: loop 0:
+    Source: 'util/src/linear_map.rs', lines 123:8-125:9
+    Visibility: public -/
+@[rust_loop]
+def
+  linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter_loop
+  {K : Type} {V : Type} {Clause1_IntoIter : Type} (corecmpEqInst : core.cmp.Eq
+  K) (coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst :
+  core.iter.traits.collect.IntoIterator
+  sorry /- Could not find: type_var_id: 2 from ExtractBase.Item-/ (K × V)
+  Clause1_IntoIter) (iter : Clause1_IntoIter) (me : linear_map.LinearMap K V) :
+  Result (linear_map.LinearMap K V)
+  := do
+  loop
+    (fun (iter1, me1) =>
+      linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter_loop.body
+      corecmpEqInst coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst
+      iter1 me1)
+    (iter, me)
+
+/-- [p3_util::linear_map::{impl core::iter::traits::collect::FromIterator<(K, V)> for p3_util::linear_map::LinearMap<K, V>}::from_iter]:
+    Source: 'util/src/linear_map.rs', lines 121:4-127:5
+    Visibility: public -/
+def linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter
+  {K : Type} {V : Type} {T : Type} {Clause1_IntoIter : Type} (corecmpEqInst :
+  core.cmp.Eq K) (coreitertraitscollectIntoIteratorTPairClause1_IntoIterInst :
+  core.iter.traits.collect.IntoIterator T (K × V) Clause1_IntoIter) 
+  (iter : T) :
+  Result (linear_map.LinearMap K V)
+  := do
+  let me ← linear_map.LinearMap.Insts.CoreDefaultDefault.default K V
+  let iter1 ←
+    coreitertraitscollectIntoIteratorTPairClause1_IntoIterInst.into_iter iter
+  linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter_loop
+    corecmpEqInst coreitertraitscollectIntoIteratorTPairClause1_IntoIterInst
+    iter1 me
+
+/-- Trait implementation: [p3_util::linear_map::{impl core::iter::traits::collect::FromIterator<(K, V)> for p3_util::linear_map::LinearMap<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 115:0-128:1 -/
+@[reducible]
+def linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair {K : Type}
+  (V : Type) (corecmpEqInst : core.cmp.Eq K) :
+  core.iter.traits.collect.FromIterator (linear_map.LinearMap K V) (K × V)
+  := {
+  from_iter := fun {T : Type} {Clause0_IntoIter : Type}
+    (coreitertraitscollectIntoIteratorPPairPInst :
+    core.iter.traits.collect.IntoIterator T (K × V) Clause0_IntoIter) =>
+    linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter
+    corecmpEqInst coreitertraitscollectIntoIteratorPPairPInst
+}
+
+/-- [p3_util::linear_map::{impl core::iter::traits::collect::IntoIterator<(K, V), alloc::vec::into_iter::IntoIter<(K, V), alloc::alloc::Global>> for p3_util::linear_map::LinearMap<K, V>}::into_iter]:
+    Source: 'util/src/linear_map.rs', lines 134:4-136:5
+    Visibility: public -/
+def
+  linear_map.LinearMap.Insts.CoreIterTraitsCollectIntoIteratorPairIntoIterPairGlobal.into_iter
+  {K : Type} {V : Type} (self : linear_map.LinearMap K V) :
+  Result (alloc.vec.into_iter.IntoIter (K × V))
+  := do
+  alloc.vec.IntoIteratorVec.into_iter self
+
+/-- Trait implementation: [p3_util::linear_map::{impl core::iter::traits::collect::IntoIterator<(K, V), alloc::vec::into_iter::IntoIter<(K, V), alloc::alloc::Global>> for p3_util::linear_map::LinearMap<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 130:0-137:1 -/
+@[reducible]
+def
+  linear_map.LinearMap.Insts.CoreIterTraitsCollectIntoIteratorPairIntoIterPairGlobal
+  (K : Type) (V : Type) : core.iter.traits.collect.IntoIterator
+  (linear_map.LinearMap K V) (K × V) (alloc.vec.into_iter.IntoIter (K × V))
+  := {
+  iteratorInst := core.iter.traits.iterator.IteratorVecIntoIter (K × V)
+  into_iter :=
+    linear_map.LinearMap.Insts.CoreIterTraitsCollectIntoIteratorPairIntoIterPairGlobal.into_iter
+}
+
+/-- [p3_util::linear_map::{impl core::ops::index::Index<&'_0 K, V> for p3_util::linear_map::LinearMap<K, V>}::index]:
+    Source: 'util/src/linear_map.rs', lines 142:4-144:5
+    Visibility: public -/
+def linear_map.LinearMap.Insts.CoreOpsIndexIndexShared0KV.index
+  {K : Type} {V : Type} (corecmpEqInst : core.cmp.Eq K)
+  (self : linear_map.LinearMap K V) (index : K) :
+  Result V
+  := do
+  let o ← linear_map.LinearMap.get corecmpEqInst self index
+  core.option.Option.unwrap o
+
+/-- Trait implementation: [p3_util::linear_map::{impl core::ops::index::Index<&'_0 K, V> for p3_util::linear_map::LinearMap<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 139:0-145:1 -/
+@[reducible]
+def linear_map.LinearMap.Insts.CoreOpsIndexIndexShared0KV {K : Type} (V : Type)
+  (corecmpEqInst : core.cmp.Eq K) : core.ops.index.Index (linear_map.LinearMap
+  K V) K V := {
+  index := linear_map.LinearMap.Insts.CoreOpsIndexIndexShared0KV.index
+    corecmpEqInst
+}
+
+/-- [p3_util::linear_map::{impl core::iter::traits::collect::IntoIterator<&'a (K, V), core::slice::iter::Iter<'a, (K, V)>> for &'a p3_util::linear_map::LinearMap<K, V>}::into_iter]:
+    Source: 'util/src/linear_map.rs', lines 151:4-153:5
+    Visibility: public -/
+def
+  SharedALinearMap.Insts.CoreIterTraitsCollectIntoIteratorSharedAPairIterAPair.into_iter
+  {K : Type} {V : Type} (self : linear_map.LinearMap K V) :
+  Result (core.slice.iter.Iter (K × V))
+  := do
+  let s := alloc.vec.Vec.deref self
+  core.slice.Slice.iter s
+
+/-- Trait implementation: [p3_util::linear_map::{impl core::iter::traits::collect::IntoIterator<&'a (K, V), core::slice::iter::Iter<'a, (K, V)>> for &'a p3_util::linear_map::LinearMap<K, V>}]
+    Source: 'util/src/linear_map.rs', lines 147:0-154:1 -/
+@[reducible]
+def
+  SharedALinearMap.Insts.CoreIterTraitsCollectIntoIteratorSharedAPairIterAPair
+  (K : Type) (V : Type) : core.iter.traits.collect.IntoIterator
+  (linear_map.LinearMap K V) (K × V) (core.slice.iter.Iter (K × V)) := {
+  iteratorInst := core.iter.traits.iterator.IteratorSliceIter (K × V)
+  into_iter :=
+    SharedALinearMap.Insts.CoreIterTraitsCollectIntoIteratorSharedAPairIterAPair.into_iter
+}
+
+/-- [p3_util::zip_eq::zip_eq]:
+    Source: 'util/src/zip_eq.rs', lines 13:0-34:1
+    Visibility: public -/
+def zip_eq.zip_eq
+  {A : Type} {AIter : Type} {B : Type} {BIter : Type} {Error : Type}
+  {Clause0_Item : Type} {Clause1_Clause0_Item : Type} {Clause2_Item : Type}
+  {Clause3_Clause0_Item : Type} (coreitertraitscollectIntoIteratorInst :
+  core.iter.traits.collect.IntoIterator A Clause0_Item AIter)
+  (coreitertraitsexact_sizeExactSizeIteratorInst :
+  core.iter.traits.exact_size.ExactSizeIterator AIter Clause1_Clause0_Item)
+  (coreitertraitscollectIntoIteratorInst1 :
+  core.iter.traits.collect.IntoIterator B Clause2_Item BIter)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator BIter Clause3_Clause0_Item)
+  (a : A) (b : B) (err : Error) :
+  Result (core.result.Result (zip_eq.ZipEq AIter BIter) Error)
+  := do
+  let a_iter ← coreitertraitscollectIntoIteratorInst.into_iter a
+  let b_iter ← coreitertraitscollectIntoIteratorInst1.into_iter b
+  let i ← coreitertraitsexact_sizeExactSizeIteratorInst.len a_iter
+  let i1 ← coreitertraitsexact_sizeExactSizeIteratorInst1.len b_iter
+  if i = i1
+  then ok (core.result.Result.Ok { a := a_iter, b := b_iter })
+  else ok (core.result.Result.Err err)
+
+/-- [p3_util::zip_eq::{impl core::iter::traits::iterator::Iterator<(Clause0_Clause0_Item, Clause1_Clause0_Item)> for p3_util::zip_eq::ZipEq<A, B>}::size_hint]:
+    Source: 'util/src/zip_eq.rs', lines 51:4-56:5
+    Visibility: public -/
+def zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.size_hint
+  {A : Type} {B : Type} {Clause0_Clause0_Item : Type} {Clause1_Clause0_Item :
+  Type} (coreitertraitsexact_sizeExactSizeIteratorInst :
+  core.iter.traits.exact_size.ExactSizeIterator A Clause0_Clause0_Item)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator B Clause1_Clause0_Item)
+  (self : zip_eq.ZipEq A B) :
+  Result (Std.Usize × (Option Std.Usize))
+  := do
+  let left_val ←
+    coreitertraitsexact_sizeExactSizeIteratorInst.iteratorInst.size_hint self.a
+  let right_val ←
+    coreitertraitsexact_sizeExactSizeIteratorInst1.iteratorInst.size_hint
+      self.b
+  let b ←
+    Pair.Insts.CoreCmpPartialEqPair.eq core.cmp.PartialEqUsize
+      (core.option.Option.Insts.CoreCmpPartialEqOption core.cmp.PartialEqUsize)
+      left_val right_val
+  massert b
+  ok left_val
+
+/-- [p3_util::zip_eq::{impl core::iter::traits::iterator::Iterator<(Clause0_Clause0_Item, Clause1_Clause0_Item)> for p3_util::zip_eq::ZipEq<A, B>}::next]:
+    Source: 'util/src/zip_eq.rs', lines 43:4-49:5
+    Visibility: public -/
+def zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.next
+  {A : Type} {B : Type} {Clause0_Clause0_Item : Type} {Clause1_Clause0_Item :
+  Type} (coreitertraitsexact_sizeExactSizeIteratorInst :
+  core.iter.traits.exact_size.ExactSizeIterator A Clause0_Clause0_Item)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator B Clause1_Clause0_Item)
+  (self : zip_eq.ZipEq A B) :
+  Result ((Option (Clause0_Clause0_Item × Clause1_Clause0_Item)) ×
+    (zip_eq.ZipEq A B))
+  := do
+  let (o, t) ←
+    coreitertraitsexact_sizeExactSizeIteratorInst.iteratorInst.next self.a
+  let (o1, t1) ←
+    coreitertraitsexact_sizeExactSizeIteratorInst1.iteratorInst.next self.b
+  match o with
+  | none =>
+    match o1 with
+    | none => ok (none, { a := t, b := t1 })
+    | some _ => fail panic
+  | some a =>
+    match o1 with
+    | none => fail panic
+    | some b => ok (some (a, b), { a := t, b := t1 })
+
+/-- Trait implementation: [p3_util::zip_eq::{impl core::iter::traits::iterator::Iterator<(Clause0_Clause0_Item, Clause1_Clause0_Item)> for p3_util::zip_eq::ZipEq<A, B>}]
+    Source: 'util/src/zip_eq.rs', lines 36:0-57:1 -/
+@[reducible]
+def zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair {A : Type} {B : Type}
+  {Clause0_Clause0_Item : Type} {Clause1_Clause0_Item : Type}
+  (coreitertraitsexact_sizeExactSizeIteratorInst :
+  core.iter.traits.exact_size.ExactSizeIterator A Clause0_Clause0_Item)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator B Clause1_Clause0_Item) :
+  core.iter.traits.iterator.Iterator (zip_eq.ZipEq A B) (Clause0_Clause0_Item
+  × Clause1_Clause0_Item) := {
+  next := zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.next
+    coreitertraitsexact_sizeExactSizeIteratorInst
+    coreitertraitsexact_sizeExactSizeIteratorInst1
+  size_hint := zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.size_hint
+    coreitertraitsexact_sizeExactSizeIteratorInst
+    coreitertraitsexact_sizeExactSizeIteratorInst1
+  map := fun {B1 : Type} {F : Type} (coreopsfunctionFnMutPTuplePairPInst :
+    core.ops.function.FnMut F (Clause0_Clause0_Item × Clause1_Clause0_Item)
+    B1) => zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.map
+    coreitertraitsexact_sizeExactSizeIteratorInst
+    coreitertraitsexact_sizeExactSizeIteratorInst1
+    coreopsfunctionFnMutPTuplePairPInst
+  position := fun {P : Type} (coreopsfunctionFnMutPTuplePairBoolInst :
+    core.ops.function.FnMut P (Clause0_Clause0_Item × Clause1_Clause0_Item)
+    Bool) => zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.position
+    coreitertraitsexact_sizeExactSizeIteratorInst
+    coreitertraitsexact_sizeExactSizeIteratorInst1
+    coreopsfunctionFnMutPTuplePairBoolInst
+}
+
+/-- Trait implementation: [p3_util::zip_eq::{impl core::iter::traits::exact_size::ExactSizeIterator<(Clause0_Clause0_Item, Clause1_Clause0_Item)> for p3_util::zip_eq::ZipEq<A, B>}]
+    Source: 'util/src/zip_eq.rs', lines 59:0-64:1 -/
+@[reducible]
+def zip_eq.ZipEq.Insts.CoreIterTraitsExact_sizeExactSizeIteratorPair {A : Type}
+  {B : Type} {Clause0_Clause0_Item : Type} {Clause1_Clause0_Item : Type}
+  (coreitertraitsexact_sizeExactSizeIteratorInst :
+  core.iter.traits.exact_size.ExactSizeIterator A Clause0_Clause0_Item)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator B Clause1_Clause0_Item) :
+  core.iter.traits.exact_size.ExactSizeIterator (zip_eq.ZipEq A B)
+  (Clause0_Clause0_Item × Clause1_Clause0_Item) := {
+  iteratorInst := zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair
+    coreitertraitsexact_sizeExactSizeIteratorInst
+    coreitertraitsexact_sizeExactSizeIteratorInst1
+  len := zip_eq.ZipEq.Insts.CoreIterTraitsExact_sizeExactSizeIteratorPair.len
+    coreitertraitsexact_sizeExactSizeIteratorInst
+    coreitertraitsexact_sizeExactSizeIteratorInst1
+}
 
 end p3_util

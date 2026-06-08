@@ -15,6 +15,16 @@ set_option maxHeartbeats 1000000
 set_option maxRecDepth 2048
 open p3_util
 
+/-- [core::bool::{bool}::then]:
+    Source: '/rustc/library/core/src/bool.rs', lines 65:4-65:94
+    Name pattern: [core::bool::{bool}::then]
+    Visibility: public -/
+@[rust_fun "core::bool::{bool}::then"]
+axiom core.bool.Bool.then
+  {T : Type} {F : Type} (opsfunctionFnOnceFTupleTInst :
+  core.ops.function.FnOnce F Unit T) :
+  Bool → F → Result (Option T)
+
 /-- [core::clone::impls::{impl core::clone::Clone for *mut T}::clone]:
     Source: '/rustc/library/core/src/clone.rs', lines 750:8-750:31
     Name pattern: [core::clone::impls::{core::clone::Clone<*mut @T>}::clone]
@@ -22,6 +32,17 @@ open p3_util
 @[rust_fun "core::clone::impls::{core::clone::Clone<*mut @T>}::clone"]
 axiom RawPtrMutT.Insts.CoreCloneClone.clone
   {T : Type} : MutRawPtr T → Result (MutRawPtr T)
+
+/-- [core::fmt::{impl core::fmt::Debug for (U, T)}::fmt]:
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 3089:16-3089:62
+    Name pattern: [core::fmt::{core::fmt::Debug<(@U, @T)>}::fmt]
+    Visibility: public -/
+@[rust_fun "core::fmt::{core::fmt::Debug<(@U, @T)>}::fmt"]
+axiom Pair.Insts.CoreFmtDebug.fmt
+  {U : Type} {T : Type} (DebugInst : core.fmt.Debug U) (DebugInst1 :
+  core.fmt.Debug T) :
+  (U × T) → core.fmt.Formatter → Result ((core.result.Result Unit
+    core.fmt.Error) × core.fmt.Formatter)
 
 /-- [core::hint::unreachable_unchecked]:
     Source: '/rustc/library/core/src/hint.rs', lines 103:0-103:48
@@ -40,6 +61,99 @@ axiom core.iter.sources.from_fn.from_fn
   core.ops.function.FnMut F Unit (Option T)) :
   F → Result (core.iter.sources.from_fn.FromFn F)
 
+/-- [core::iter::traits::exact_size::ExactSizeIterator::len]:
+    Source: '/rustc/library/core/src/iter/traits/exact_size.rs', lines 116:4-116:26
+    Name pattern: [core::iter::traits::exact_size::ExactSizeIterator::len]
+    Visibility: public -/
+@[rust_fun "core::iter::traits::exact_size::ExactSizeIterator::len"]
+axiom core.iter.traits.exact_size.ExactSizeIterator.len.default
+  {Self : Type} {Clause0_Clause0_Item : Type} (ExactSizeIteratorInst :
+  core.iter.traits.exact_size.ExactSizeIterator Self Clause0_Clause0_Item) :
+  Self → Result Std.Usize
+
+/-- [core::iter::traits::iterator::Iterator::size_hint]:
+    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 189:4-189:49
+    Name pattern: [core::iter::traits::iterator::Iterator::size_hint]
+    Visibility: public -/
+@[rust_fun "core::iter::traits::iterator::Iterator::size_hint"]
+axiom core.iter.traits.iterator.Iterator.size_hint.default
+  {Self : Type} {Clause0_Item : Type} (IteratorInst :
+  core.iter.traits.iterator.Iterator Self Clause0_Item) :
+  Self → Result (Std.Usize × (Option Std.Usize))
+
+/-- [core::iter::traits::iterator::Iterator::map]:
+    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 831:4-834:34
+    Name pattern: [core::iter::traits::iterator::Iterator::map]
+    Visibility: public -/
+@[rust_fun "core::iter::traits::iterator::Iterator::map"]
+axiom core.iter.traits.iterator.Iterator.map.default
+  {Self : Type} {B : Type} {F : Type} {Clause0_Item : Type} (IteratorInst :
+  core.iter.traits.iterator.Iterator Self Clause0_Item)
+  (opsfunctionFnMutFTupleClause0_ItemBInst : core.ops.function.FnMut F
+  Clause0_Item B) :
+  Self → F → Result (core.iter.adapters.map.Map Self F)
+
+/-- [core::iter::traits::iterator::Iterator::position]:
+    Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 3134:4-3137:37
+    Name pattern: [core::iter::traits::iterator::Iterator::position]
+    Visibility: public -/
+@[rust_fun "core::iter::traits::iterator::Iterator::position"]
+axiom core.iter.traits.iterator.Iterator.position.default
+  {Self : Type} {P : Type} {Clause0_Item : Type} (IteratorInst :
+  core.iter.traits.iterator.Iterator Self Clause0_Item)
+  (opsfunctionFnMutPTupleClause0_ItemBoolInst : core.ops.function.FnMut P
+  Clause0_Item Bool) :
+  Self → P → Result ((Option Std.Usize) × Self)
+
+/-- [core::mem::maybe_uninit::{impl core::clone::Clone for core::mem::maybe_uninit::MaybeUninit<T>}::clone]:
+    Source: '/rustc/library/core/src/mem/maybe_uninit.rs', lines 363:4-363:27
+    Name pattern: [core::mem::maybe_uninit::{core::clone::Clone<core::mem::maybe_uninit::MaybeUninit<@T>>}::clone]
+    Visibility: public -/
+@[rust_fun
+  "core::mem::maybe_uninit::{core::clone::Clone<core::mem::maybe_uninit::MaybeUninit<@T>>}::clone"]
+axiom core.mem.maybe_uninit.MaybeUninit.Insts.CoreCloneClone.clone
+  {T : Type} (markerCopyInst : core.marker.Copy T) :
+  core.mem.maybe_uninit.MaybeUninit T → Result
+    (core.mem.maybe_uninit.MaybeUninit T)
+
+/-- [core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<T>}::new]:
+    Source: '/rustc/library/core/src/mem/maybe_uninit.rs', lines 406:4-406:46
+    Name pattern: [core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<@T>}::new]
+    Visibility: public -/
+@[rust_fun
+  "core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<@T>}::new"]
+axiom core.mem.maybe_uninit.MaybeUninit.new
+  {T : Type} : T → Result (core.mem.maybe_uninit.MaybeUninit T)
+
+/-- [core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<T>}::uninit]:
+    Source: '/rustc/library/core/src/mem/maybe_uninit.rs', lines 429:4-429:43
+    Name pattern: [core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<@T>}::uninit]
+    Visibility: public -/
+@[rust_fun
+  "core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<@T>}::uninit"]
+axiom core.mem.maybe_uninit.MaybeUninit.uninit
+  (T : Type) : Result (core.mem.maybe_uninit.MaybeUninit T)
+
+/-- [core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<T>}::write]:
+    Source: '/rustc/library/core/src/mem/maybe_uninit.rs', lines 573:4-573:51
+    Name pattern: [core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<@T>}::write]
+    Visibility: public -/
+@[rust_fun
+  "core::mem::maybe_uninit::{core::mem::maybe_uninit::MaybeUninit<@T>}::write"]
+axiom core.mem.maybe_uninit.MaybeUninit.write
+  {T : Type} :
+  core.mem.maybe_uninit.MaybeUninit T → T → Result (T × (T →
+    core.mem.maybe_uninit.MaybeUninit T))
+
+/-- [core::mem::maybe_uninit::{[core::mem::maybe_uninit::MaybeUninit<T>]}::assume_init_ref]:
+    Source: '/rustc/library/core/src/mem/maybe_uninit.rs', lines 1508:4-1508:54
+    Name pattern: [core::mem::maybe_uninit::{[core::mem::maybe_uninit::MaybeUninit<@T>]}::assume_init_ref]
+    Visibility: public -/
+@[rust_fun
+  "core::mem::maybe_uninit::{[core::mem::maybe_uninit::MaybeUninit<@T>]}::assume_init_ref"]
+axiom core.mem.maybe_uninit.SliceMaybeUninit.assume_init_ref
+  {T : Type} : Slice (core.mem.maybe_uninit.MaybeUninit T) → Result (Slice T)
+
 /-- [core::mem::size_of]:
     Source: '/rustc/library/core/src/mem/mod.rs', lines 373:0-373:34
     Name pattern: [core::mem::size_of]
@@ -53,6 +167,13 @@ axiom core.mem.size_of (T : Type) : Result Std.Usize
     Visibility: public -/
 @[rust_fun "core::mem::align_of"]
 axiom core.mem.align_of (T : Type) : Result Std.Usize
+
+/-- [core::mem::transmute_copy]:
+    Source: '/rustc/library/core/src/mem/mod.rs', lines 1073:0-1073:62
+    Name pattern: [core::mem::transmute_copy]
+    Visibility: public -/
+@[rust_fun "core::mem::transmute_copy"]
+axiom core.mem.transmute_copy {Src : Type} (Dst : Type) : Src → Result Dst
 
 /-- [core::num::{usize}::trailing_zeros]:
     Source: '/rustc/library/core/src/num/uint_macros.rs', lines 177:8-177:48
@@ -75,6 +196,14 @@ axiom core.num.U64.trailing_zeros : Std.U64 → Result Std.U32
 @[rust_fun "core::num::{usize}::reverse_bits"]
 axiom core.num.Usize.reverse_bits : Std.Usize → Result Std.Usize
 
+/-- [core::num::{usize}::unchecked_add]:
+    Source: '/rustc/library/core/src/num/uint_macros.rs', lines 959:8-959:66
+    Name pattern: [core::num::{usize}::unchecked_add]
+    Visibility: public -/
+@[rust_fun "core::num::{usize}::unchecked_add"]
+axiom core.num.Usize.unchecked_add
+  : Std.Usize → Std.Usize → Result Std.Usize
+
 /-- [core::num::{usize}::overflowing_shr]:
     Source: '/rustc/library/core/src/num/uint_macros.rs', lines 3507:8-3507:68
     Name pattern: [core::num::{usize}::overflowing_shr]
@@ -89,6 +218,26 @@ axiom core.num.Usize.overflowing_shr
     Visibility: public -/
 @[rust_fun "core::num::{usize}::is_multiple_of"]
 axiom core.num.Usize.is_multiple_of : Std.Usize → Std.Usize → Result Bool
+
+/-- [core::option::{core::option::Option<T>}::map]:
+    Source: '/rustc/library/core/src/option.rs', lines 1157:4-1159:53
+    Name pattern: [core::option::{core::option::Option<@T>}::map]
+    Visibility: public -/
+@[rust_fun "core::option::{core::option::Option<@T>}::map"]
+axiom core.option.Option.map
+  {T : Type} {U : Type} {F : Type} (opsfunctionFnOnceFTupleTUInst :
+  core.ops.function.FnOnce F T U) :
+  Option T → F → Result (Option U)
+
+/-- [core::option::{impl core::cmp::PartialEq<core::option::Option<T>> for core::option::Option<T>}::eq]:
+    Source: '/rustc/library/core/src/option.rs', lines 2440:4-2440:38
+    Name pattern: [core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq]
+    Visibility: public -/
+@[rust_fun
+  "core::option::{core::cmp::PartialEq<core::option::Option<@T>, core::option::Option<@T>>}::eq"]
+axiom core.option.Option.Insts.CoreCmpPartialEqOption.eq
+  {T : Type} (cmpPartialEqInst : core.cmp.PartialEq T T) :
+  Option T → Option T → Result Bool
 
 /-- [core::ptr::const_ptr::{*const T}::cast]:
     Source: '/rustc/library/core/src/ptr/const_ptr.rs', lines 48:4-48:42
@@ -114,6 +263,61 @@ axiom core.ptr.mut_ptr.RawPtrMutT.cast
 axiom core.ptr.mut_ptr.RawPtrMutT.add
   {T : Type} : MutRawPtr T → Std.Usize → Result (MutRawPtr T)
 
+/-- [core::slice::iter::{impl core::iter::traits::iterator::Iterator<&'a T> for core::slice::iter::Iter<'a, T>}::position]:
+    Source: '/rustc/library/core/src/slice/iter/macros.rs', lines 377:12-379:45
+    Name pattern: [core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::position]
+    Visibility: public -/
+@[rust_fun
+  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::position"]
+axiom
+  core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.position
+  {T : Type} {P : Type} (opsfunctionFnMutPTupleSharedATBoolInst :
+  core.ops.function.FnMut P T Bool) :
+  core.slice.iter.Iter T → P → Result ((Option Std.Usize) ×
+    (core.slice.iter.Iter T))
+
+/-- [core::slice::iter::{impl core::iter::traits::iterator::Iterator<&'a T> for core::slice::iter::Iter<'a, T>}::size_hint]:
+    Source: '/rustc/library/core/src/slice/iter/macros.rs', lines 218:12-218:57
+    Name pattern: [core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::size_hint]
+    Visibility: public -/
+@[rust_fun
+  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::size_hint"]
+axiom
+  core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.size_hint
+  {T : Type} :
+  core.slice.iter.Iter T → Result (Std.Usize × (Option Std.Usize))
+
+/-- [core::slice::iter::{impl core::iter::traits::iterator::Iterator<&'a T> for core::slice::iter::Iter<'a, T>}::map]:
+    Source: '/rustc/library/core/src/slice/iter/macros.rs', lines 153:8-153:45
+    Name pattern: [core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::map]
+    Visibility: public -/
+@[rust_fun
+  "core::slice::iter::{core::iter::traits::iterator::Iterator<core::slice::iter::Iter<'a, @T>, &'a @T>}::map"]
+axiom core.slice.iter.Iter.Insts.CoreIterTraitsIteratorIteratorSharedAT.map
+  {T : Type} {B : Type} {F : Type} (opsfunctionFnMutFTupleSharedATBInst :
+  core.ops.function.FnMut F T B) :
+  core.slice.iter.Iter T → F → Result (core.iter.adapters.map.Map
+    (core.slice.iter.Iter T) F)
+
+/-- [core::slice::{[T]}::last_mut]:
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 304:4-304:54
+    Name pattern: [core::slice::{[@T]}::last_mut]
+    Visibility: public -/
+@[rust_fun "core::slice::{[@T]}::last_mut"]
+axiom core.slice.Slice.last_mut
+  {T : Type} : Slice T → Result ((Option T) × (Option T → Slice T))
+
+/-- [core::slice::{[T]}::get_unchecked_mut]:
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 684:4-686:36
+    Name pattern: [core::slice::{[@T]}::get_unchecked_mut]
+    Visibility: public -/
+@[rust_fun "core::slice::{[@T]}::get_unchecked_mut"]
+axiom core.slice.Slice.get_unchecked_mut
+  {T : Type} {I : Type} {Clause0_Output : Type}
+  (indexSliceIndexISliceClause0_OutputInst : core.slice.index.SliceIndex I
+  (Slice T) Clause0_Output) :
+  Slice T → I → Result (Clause0_Output × (Clause0_Output → Slice T))
+
 /-- [core::slice::{[T]}::as_ptr]:
     Source: '/rustc/library/core/src/slice/mod.rs', lines 726:4-726:42
     Name pattern: [core::slice::{[@T]}::as_ptr]
@@ -128,6 +332,15 @@ axiom core.slice.Slice.as_ptr {T : Type} : Slice T → Result (ConstRawPtr T)
 @[rust_fun "core::slice::{[@T]}::as_mut_ptr"]
 axiom core.slice.Slice.as_mut_ptr
   {T : Type} : Slice T → Result ((MutRawPtr T) × (Slice T))
+
+/-- [core::slice::{[T]}::fill]:
+    Source: '/rustc/library/core/src/slice/mod.rs', lines 4167:4-4169:17
+    Name pattern: [core::slice::{[@T]}::fill]
+    Visibility: public -/
+@[rust_fun "core::slice::{[@T]}::fill"]
+axiom core.slice.Slice.fill
+  {T : Type} (cloneCloneInst : core.clone.Clone T) :
+  Slice T → T → Result (Slice T)
 
 /-- [core::slice::raw::from_raw_parts]:
     Source: '/rustc/library/core/src/slice/raw.rs', lines 124:0-124:80
@@ -146,13 +359,48 @@ axiom core.slice.raw.from_raw_parts_mut
   {T : Type} :
   MutRawPtr T → Std.Usize → Result ((Slice T) × (Slice T → Unit))
 
-/-- [p3_util::POWERS_OF_3]
-    Source: 'util/src/lib.rs', lines 95:0-107:2 -/
-axiom POWERS_OF_3 : Result (Array Std.U64 41#usize)
+/-- [core::tuple::{impl core::cmp::PartialEq<(U, T)> for (U, T)}::eq]:
+    Source: '/rustc/library/core/src/tuple.rs', lines 30:16-30:55
+    Name pattern: [core::tuple::{core::cmp::PartialEq<(@U, @T), (@U, @T)>}::eq]
+    Visibility: public -/
+@[rust_fun "core::tuple::{core::cmp::PartialEq<(@U, @T), (@U, @T)>}::eq"]
+axiom Pair.Insts.CoreCmpPartialEqPair.eq
+  {U : Type} {T : Type} (cmpPartialEqInst : core.cmp.PartialEq U U)
+  (cmpPartialEqInst1 : core.cmp.PartialEq T T) :
+  (U × T) → (U × T) → Result Bool
 
-/-- [p3_util::LOG2_TO_EXP]
-    Source: 'util/src/lib.rs', lines 116:0-131:2 -/
-axiom LOG2_TO_EXP : Result (Array Std.U8 64#usize)
+/-- [alloc::vec::into_iter::{impl core::iter::traits::iterator::Iterator<T> for alloc::vec::into_iter::IntoIter<T, A>}::size_hint]:
+    Source: '/rustc/library/alloc/src/vec/into_iter.rs', lines 273:4-273:49
+    Name pattern: [alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::size_hint]
+    Visibility: public -/
+@[rust_fun
+  "alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::size_hint"]
+axiom
+  alloc.vec.into_iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.size_hint
+  {T : Type} {A : Type} :
+  alloc.vec.into_iter.IntoIter T → Result (Std.Usize × (Option Std.Usize))
+
+/-- [alloc::vec::into_iter::{impl core::iter::traits::iterator::Iterator<T> for alloc::vec::into_iter::IntoIter<T, A>}::position]:
+    Source: '/rustc/library/alloc/src/vec/into_iter.rs', lines 248:0-248:49
+    Name pattern: [alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::position]
+    Visibility: public -/
+@[rust_fun
+  "alloc::vec::into_iter::{core::iter::traits::iterator::Iterator<alloc::vec::into_iter::IntoIter<@T, @A>, @T>}::position"]
+axiom
+  alloc.vec.into_iter.IntoIter.Insts.CoreIterTraitsIteratorIterator.position
+  {T : Type} {A : Type} {P : Type} (coreopsfunctionFnMutPTupleTBoolInst :
+  core.ops.function.FnMut P T Bool) :
+  alloc.vec.into_iter.IntoIter T → P → Result ((Option Std.Usize) ×
+    (alloc.vec.into_iter.IntoIter T))
+
+/-- [alloc::vec::{impl core::default::Default for alloc::vec::Vec<T>}::default]:
+    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 4304:4-4304:26
+    Name pattern: [alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default]
+    Visibility: public -/
+@[rust_fun
+  "alloc::vec::{core::default::Default<alloc::vec::Vec<@T>>}::default"]
+axiom alloc.vec.Vec.Insts.CoreDefaultDefault.default
+  (T : Type) : Result (alloc.vec.Vec T)
 
 /-- [p3_util::transpose::square::transpose_in_place_square]:
     Source: 'util/src/transpose/square.rs', lines 204:0-294:1 -/
@@ -175,34 +423,6 @@ axiom branch_hint : Result Unit
     Visibility: public -/
 axiom pretty_name (T : Type) : Result String
 
-/-- [p3_util::iter_next_chunk_erased]:
-    Source: 'util/src/lib.rs', lines 439:0-461:1 -/
-axiom iter_next_chunk_erased
-  {I : Type} {Clause0_Item : Type} (BUFLEN : Std.Usize)
-  (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator I
-  Clause0_Item) (coremarkerCopyInst : core.marker.Copy Clause0_Item) :
-  I → Result (((Array (core.mem.maybe_uninit.MaybeUninit Clause0_Item)
-    BUFLEN) × Std.Usize) × I)
-
-/-- [p3_util::apply_to_chunks]:
-    Source: 'util/src/lib.rs', lines 470:0-483:1
-    Visibility: public -/
-axiom apply_to_chunks
-  {I : Type} {H : Type} {Clause0_IntoIter : Type} (BUFLEN : Std.Usize)
-  (coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst :
-  core.iter.traits.collect.IntoIterator I Std.U8 Clause0_IntoIter)
-  (coreopsfunctionFnMutHTupleSharedSliceU8TupleInst : core.ops.function.FnMut H
-  (Slice Std.U8) Unit) :
-  I → H → Result Unit
-
-/-- [p3_util::iter_next_chunk_padded]:
-    Source: 'util/src/lib.rs', lines 495:0-505:1 -/
-axiom iter_next_chunk_padded
-  {T : Type} {T2 : Type} (N : Std.Usize) (coremarkerCopyInst : core.marker.Copy
-  T) (coreitertraitsiteratorIteratorInst : core.iter.traits.iterator.Iterator
-  T2 T) :
-  T2 → T → Result ((Option (Array T N)) × T2)
-
 /-- [p3_util::flatten_to_base]:
     Source: 'util/src/lib.rs', lines 601:0-629:1
     Visibility: public -/
@@ -217,4 +437,42 @@ axiom reconstitute_from_base
   {Base : Type} {BaseArray : Type} (corecloneCloneInst : core.clone.Clone
   BaseArray) :
   alloc.vec.Vec Base → Result (alloc.vec.Vec BaseArray)
+
+/-- [p3_util::zip_eq::{impl core::iter::traits::iterator::Iterator<(Clause0_Clause0_Item, Clause1_Clause0_Item)> for p3_util::zip_eq::ZipEq<A, B>}::position]:
+    Source: 'util/src/zip_eq.rs', lines 36:0-57:1
+    Visibility: public -/
+axiom zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.position
+  {A : Type} {B : Type} {P : Type} {Clause0_Clause0_Item : Type}
+  {Clause1_Clause0_Item : Type} (coreitertraitsexact_sizeExactSizeIteratorInst
+  : core.iter.traits.exact_size.ExactSizeIterator A Clause0_Clause0_Item)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator B Clause1_Clause0_Item)
+  (coreopsfunctionFnMutPTuplePairBoolInst : core.ops.function.FnMut P
+  (Clause0_Clause0_Item × Clause1_Clause0_Item) Bool) :
+  zip_eq.ZipEq A B → P → Result ((Option Std.Usize) × (zip_eq.ZipEq A B))
+
+/-- [p3_util::zip_eq::{impl core::iter::traits::iterator::Iterator<(Clause0_Clause0_Item, Clause1_Clause0_Item)> for p3_util::zip_eq::ZipEq<A, B>}::map]:
+    Source: 'util/src/zip_eq.rs', lines 36:0-57:1
+    Visibility: public -/
+axiom zip_eq.ZipEq.Insts.CoreIterTraitsIteratorIteratorPair.map
+  {A : Type} {B : Type} {B1 : Type} {F : Type} {Clause0_Clause0_Item : Type}
+  {Clause1_Clause0_Item : Type} (coreitertraitsexact_sizeExactSizeIteratorInst
+  : core.iter.traits.exact_size.ExactSizeIterator A Clause0_Clause0_Item)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator B Clause1_Clause0_Item)
+  (coreopsfunctionFnMutFTuplePairBInst : core.ops.function.FnMut F
+  (Clause0_Clause0_Item × Clause1_Clause0_Item) B1) :
+  zip_eq.ZipEq A B → F → Result (core.iter.adapters.map.Map (zip_eq.ZipEq A
+    B) F)
+
+/-- [p3_util::zip_eq::{impl core::iter::traits::exact_size::ExactSizeIterator<(Clause0_Clause0_Item, Clause1_Clause0_Item)> for p3_util::zip_eq::ZipEq<A, B>}::len]:
+    Source: 'util/src/zip_eq.rs', lines 59:0-64:1
+    Visibility: public -/
+axiom zip_eq.ZipEq.Insts.CoreIterTraitsExact_sizeExactSizeIteratorPair.len
+  {A : Type} {B : Type} {Clause0_Clause0_Item : Type} {Clause1_Clause0_Item :
+  Type} (coreitertraitsexact_sizeExactSizeIteratorInst :
+  core.iter.traits.exact_size.ExactSizeIterator A Clause0_Clause0_Item)
+  (coreitertraitsexact_sizeExactSizeIteratorInst1 :
+  core.iter.traits.exact_size.ExactSizeIterator B Clause1_Clause0_Item) :
+  zip_eq.ZipEq A B → Result Std.Usize
 

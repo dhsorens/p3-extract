@@ -1,35 +1,24 @@
 # Per-crate Charon flags for p3-util, sourced by scripts/extract.sh.
-# Bash array. See CLAUDE.md "Opaque / exclude cheat-sheet".
-#
-# ISSUE-0001: mask items that pull in unsupported features so the core extracts:
-#   - pretty_name / apply_to_chunks pull in core::str::pattern::Pattern (trait_decl_id not found)
-#   - POWERS_OF_3 / LOG2_TO_EXP are const blocks containing `while` loops (aeneas internal error)
+# Bash array. STRICT POLICY: only category A (SIMD/unsafe/asm) and C (serde/fmt) may be masked.
+# Category-B items (closures, iterators, const-eval, data structures) are FIXED in the forks.
 CHARON_FLAGS=(
-  --opaque 'p3_util::pretty_name'
-  --opaque 'p3_util::apply_to_chunks'
-  --opaque 'p3_util::POWERS_OF_3'
-  --opaque 'p3_util::LOG2_TO_EXP'
-  # serde derives pull in serde_core's mutually-recursive Serialize/Serializer traits
-  # (unsupported by aeneas). Mask the whole serde surface. (recurring across all p3 crates)
+  # --- category A: unsafe raw-pointer / inline asm (scalar path is the spec) ---
+  --opaque 'p3_util::transpose::*'                  # raw-ptr deref/casts, &raw mut, prefetch asm
+  --opaque 'p3_util::branch_hint'                   # inline asm
+  --opaque 'p3_util::reverse_slice_index_bits_chunks'  # unsafe swap_nonoverlapping raw ptrs
+  --opaque 'p3_util::flatten_to_base'               # unsafe Vec<BaseArray> -> Vec<Base> ptr cast
+  --opaque 'p3_util::reconstitute_from_base'        # unsafe inverse ptr cast
+
+  # --- category C: external (de)serialization / formatting (axiomatize) ---
   --exclude 'serde::*'
   --exclude 'serde_core::*'
-  --exclude 'p3_util::array_serialization::*'
-  # transpose: raw-pointer deref/casts, &raw mut, inline asm (prefetch) -> opaque per scalar-first policy
-  --opaque 'p3_util::transpose::*'
-  --opaque 'p3_util::branch_hint'
-  # unsafe raw-pointer fns (swap_nonoverlapping, *mut casts) -> opaque per scalar-first policy
-  --opaque 'p3_util::reverse_slice_index_bits_chunks'
-  --opaque 'p3_util::flatten_to_base'
-  --opaque 'p3_util::reconstitute_from_base'
-  # linear_map: closure-heavy iterator methods (keys/values/index_of/from_iter) hit two aeneas
-  # limitations — iterator Item type-var resolution and "non-endable abstraction" borrows
-  # (ISSUE-0002). Per-method masking left callers dangling, so exclude the whole module for now.
-  --exclude 'p3_util::linear_map::*'
-  # zip_eq::ZipEq impls ExactSizeIterator, but aeneas's core model of ExactSizeIterator has no
-  # `len` field -> Lean typecheck error (ISSUE-0003; aeneas core-model gap, upstream-worthy). Mask.
-  --exclude 'p3_util::zip_eq::*'
-  # iter_next_chunk_padded/erased use FnOnce closures over arrays -> aeneas closure-model
-  # type mismatch in generated Lean (ISSUE-0002 family). Mask.
-  --opaque 'p3_util::iter_next_chunk_padded'
-  --opaque 'p3_util::iter_next_chunk_erased'
+  --exclude 'p3_util::array_serialization::*'       # serde Serialize/Deserialize impls
+  --opaque 'p3_util::pretty_name'                   # debug-only: type_name string formatting
+
+  # --- category B (closures / iterators / const-eval) is intentionally NOT masked here. ---
+  # Those are fixed in repos/charon + repos/aeneas:
+  #   zip_eq (ExactSizeIterator)            -> ISSUE-0003
+  #   linear_map (closures+borrows)         -> ISSUE-0002
+  #   iter_next_chunk_*, apply_to_chunks    -> ISSUE-0002 (closures)
+  #   POWERS_OF_3 / LOG2_TO_EXP             -> const blocks with `while` loops
 )
