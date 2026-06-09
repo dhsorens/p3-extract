@@ -1,4 +1,16 @@
-# ISSUE-0002-B — upstream issue draft (Aeneas)
+# ISSUE-0002-B — upstream issue tracking (Aeneas)
+
+> **UPDATE:** ISSUE-0002-B turned out to be **two distinct aeneas bugs**, each with its own isolated
+> repro and polished, ready-to-review upstream draft:
+> - `issues/upstream/01-closure-returns-borrow-non-endable.md` — closure body **returns** a borrow
+>   projection → `Can't end abstraction N as non-endable` (`InterpBorrows.ml:1203`). Repro:
+>   `repro/closure-borrow/`.
+> - `issues/upstream/02-instantiate-fun-sig-region-visitor-closure-capture.md` — closure **captures**
+>   a borrow + takes a borrow arg → `Region ids should not be visited directly` (`InterpUtils.ml:877`).
+>   Repro: `repro/closure-capture/` (fn `capture_only`).
+>
+> The realistic `LinearMap::index_of` hits both at once. **Drafts awaiting user review before filing.**
+> The notes below are the original combined diagnosis.
 
 Ready-to-file draft for AeneasVerif/aeneas. **Not yet filed** (per user: self-fix first, file if stuck).
 Records the full diagnosis + minimal repro so we can escalate at any time.

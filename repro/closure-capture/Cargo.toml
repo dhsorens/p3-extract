@@ -1,0 +1,13 @@
+[package]
+name = "closure_capture"
+version = "0.1.0"
+edition = "2021"
+
+# Companion to repro/closure-borrow. Isolates the OTHER closure shape from
+# p3-util's LinearMap::index_of: a closure that *captures* a borrow `&k` and
+# returns `bool` (no escaping borrow), passed through a generic FnMut bound.
+# Used to determine whether this is the same aeneas bug as closure-borrow
+# (closure returning a borrow) or a distinct one.
+
+[lib]
+path = "src/lib.rs"
