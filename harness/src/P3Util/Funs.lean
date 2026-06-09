@@ -124,6 +124,84 @@ def log2_strict_usize (n : Std.Usize) : Result Std.Usize := do
   assume (n = i1)
   ok (UScalar.cast .Usize res)
 
+/-- [p3_util::POWERS_OF_3]: loop body 0:
+    Source: 'util/src/lib.rs', lines 102:4-105:5 -/
+@[rust_loop_body]
+def POWERS_OF_3_loop.body
+  (table : Array Std.U64 41#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U64 41#usize) × Std.Usize) (Array Std.U64
+    41#usize))
+  := do
+  if i < 41#usize
+  then
+    let i1 ← i - 1#usize
+    let i2 ← Array.index_usize table i1
+    let i3 ← i2 * 3#u64
+    let a ← Array.update table i i3
+    let i4 ← i + 1#usize
+    ok (cont (a, i4))
+  else ok (done table)
+
+/-- [p3_util::POWERS_OF_3]: loop 0:
+    Source: 'util/src/lib.rs', lines 102:4-105:5 -/
+@[rust_loop]
+def POWERS_OF_3_loop
+  (table : Array Std.U64 41#usize) (i : Std.Usize) :
+  Result (Array Std.U64 41#usize)
+  := do
+  loop
+    (fun (table1, i1) => POWERS_OF_3_loop.body table1 i1)
+    (table, i)
+
+/-- [p3_util::POWERS_OF_3]
+    Source: 'util/src/lib.rs', lines 95:0-107:2 -/
+@[global_simps, irreducible]
+def POWERS_OF_3 : Result (Array Std.U64 41#usize) :=
+  do
+  let table := Array.repeat 41#usize 0#u64
+  let a ← Array.update table 0#usize 1#u64
+  POWERS_OF_3_loop a 1#usize
+
+/-- [p3_util::LOG2_TO_EXP]: loop body 0:
+    Source: 'util/src/lib.rs', lines 122:4-129:5 -/
+@[rust_loop_body]
+def LOG2_TO_EXP_loop.body
+  (table : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (ControlFlow ((Array Std.U8 64#usize) × Std.Usize) (Array Std.U8
+    64#usize))
+  := do
+  if i < 41#usize
+  then
+    let i1 ← core.num.U64.BITS - 1#u32
+    let a ← POWERS_OF_3
+    let i2 ← Array.index_usize a i
+    let i3 ← lift (core.num.U64.leading_zeros i2)
+    let i4 ← i1 - i3
+    let log2 ← lift (UScalar.cast .Usize i4)
+    let i5 ← lift (UScalar.cast .U8 i)
+    let a1 ← Array.update table log2 i5
+    let i6 ← i + 1#usize
+    ok (cont (a1, i6))
+  else ok (done table)
+
+/-- [p3_util::LOG2_TO_EXP]: loop 0:
+    Source: 'util/src/lib.rs', lines 122:4-129:5 -/
+@[rust_loop]
+def LOG2_TO_EXP_loop
+  (table : Array Std.U8 64#usize) (i : Std.Usize) :
+  Result (Array Std.U8 64#usize)
+  := do
+  loop
+    (fun (table1, i1) => LOG2_TO_EXP_loop.body table1 i1)
+    (table, i)
+
+/-- [p3_util::LOG2_TO_EXP]
+    Source: 'util/src/lib.rs', lines 116:0-131:2 -/
+@[global_simps, irreducible]
+def LOG2_TO_EXP : Result (Array Std.U8 64#usize) :=
+  let table := Array.repeat 64#usize 0#u8
+  LOG2_TO_EXP_loop table 0#usize
+
 /-- [p3_util::log3_strict_usize]:
     Source: 'util/src/lib.rs', lines 154:0-172:1
     Visibility: public -/
@@ -380,6 +458,71 @@ def iter_next_chunk_erased
     iter_next_chunk_erased_loop coreitertraitsiteratorIteratorInst iter buf
       0#usize
   ok ((buf1, i), iter1)
+
+/-- [p3_util::apply_to_chunks]: loop body 0:
+    Source: 'util/src/lib.rs', lines 476:4-482:5
+    Visibility: public -/
+@[rust_loop_body]
+def apply_to_chunks_loop.body
+  {I : Type} {H : Type} {Clause0_IntoIter : Type} (BUFLEN : Std.Usize)
+  (coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst :
+  core.iter.traits.collect.IntoIterator I Std.U8 Clause0_IntoIter)
+  (coreopsfunctionFnMutHTupleSharedSliceU8TupleInst : core.ops.function.FnMut H
+  (Slice Std.U8) Unit) (func : H) (iter : Clause0_IntoIter) :
+  Result (ControlFlow (H × Clause0_IntoIter) Unit)
+  := do
+  let (p, iter1) ←
+    iter_next_chunk_erased BUFLEN
+      coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst.iteratorInst
+      core.marker.CopyU8 iter
+  let (buf, n) := p
+  if n = 0#usize
+  then ok (done ())
+  else
+    let s ← lift (Array.to_slice buf)
+    let s1 ←
+      core.slice.Slice.get_unchecked
+        (core.slice.index.SliceIndexRangeToUsizeSlice
+        (core.mem.maybe_uninit.MaybeUninit Std.U8)) s { «end» := n }
+    let s2 ← core.mem.maybe_uninit.SliceMaybeUninit.assume_init_ref s1
+    let func1 ←
+      coreopsfunctionFnMutHTupleSharedSliceU8TupleInst.call_mut func s2
+    ok (cont (func1, iter1))
+
+/-- [p3_util::apply_to_chunks]: loop 0:
+    Source: 'util/src/lib.rs', lines 476:4-482:5
+    Visibility: public -/
+@[rust_loop]
+def apply_to_chunks_loop
+  {I : Type} {H : Type} {Clause0_IntoIter : Type} (BUFLEN : Std.Usize)
+  (coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst :
+  core.iter.traits.collect.IntoIterator I Std.U8 Clause0_IntoIter)
+  (coreopsfunctionFnMutHTupleSharedSliceU8TupleInst : core.ops.function.FnMut H
+  (Slice Std.U8) Unit) (func : H) (iter : Clause0_IntoIter) :
+  Result Unit
+  := do
+  loop
+    (fun (func1, iter1) => apply_to_chunks_loop.body BUFLEN
+      coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst
+      coreopsfunctionFnMutHTupleSharedSliceU8TupleInst func1 iter1)
+    (func, iter)
+
+/-- [p3_util::apply_to_chunks]:
+    Source: 'util/src/lib.rs', lines 470:0-483:1
+    Visibility: public -/
+def apply_to_chunks
+  {I : Type} {H : Type} {Clause0_IntoIter : Type} (BUFLEN : Std.Usize)
+  (coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst :
+  core.iter.traits.collect.IntoIterator I Std.U8 Clause0_IntoIter)
+  (coreopsfunctionFnMutHTupleSharedSliceU8TupleInst : core.ops.function.FnMut H
+  (Slice Std.U8) Unit) (input : I) (func : H) :
+  Result Unit
+  := do
+  let iter ←
+    coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst.into_iter input
+  apply_to_chunks_loop BUFLEN
+    coreitertraitscollectIntoIteratorIU8Clause0_IntoIterInst
+    coreopsfunctionFnMutHTupleSharedSliceU8TupleInst func iter
 
 /-- [p3_util::iter_next_chunk_padded::{impl core::ops::function::FnOnce<(), [T; N]> for p3_util::iter_next_chunk_padded::closure<'_0, '_1, '_2, T, T2, N>}::call_once]:
     Source: 'util/src/lib.rs', lines 500:18-504:5 -/
@@ -1200,16 +1343,15 @@ def linear_map.LinearMap.iter
 @[rust_loop_body]
 def
   linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter_loop.body
-  {K : Type} {V : Type} {Clause1_IntoIter : Type} (corecmpEqInst : core.cmp.Eq
-  K) (coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst :
-  core.iter.traits.collect.IntoIterator
-  sorry /- Could not find: type_var_id: 2 from ExtractBase.Item-/ (K × V)
-  Clause1_IntoIter) (iter : Clause1_IntoIter) (me : linear_map.LinearMap K V) :
+  {K : Type} {V : Type} {T : Type} {Clause1_IntoIter : Type} (corecmpEqInst :
+  core.cmp.Eq K) (coreitertraitscollectIntoIteratorTPairClause1_IntoIterInst :
+  core.iter.traits.collect.IntoIterator T (K × V) Clause1_IntoIter)
+  (iter : Clause1_IntoIter) (me : linear_map.LinearMap K V) :
   Result (ControlFlow (Clause1_IntoIter × (linear_map.LinearMap K V))
     (linear_map.LinearMap K V))
   := do
   let (o, iter1) ←
-    coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst.iteratorInst.next
+    coreitertraitscollectIntoIteratorTPairClause1_IntoIterInst.iteratorInst.next
       iter
   match o with
   | none => ok (done me)
@@ -1224,17 +1366,16 @@ def
 @[rust_loop]
 def
   linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter_loop
-  {K : Type} {V : Type} {Clause1_IntoIter : Type} (corecmpEqInst : core.cmp.Eq
-  K) (coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst :
-  core.iter.traits.collect.IntoIterator
-  sorry /- Could not find: type_var_id: 2 from ExtractBase.Item-/ (K × V)
-  Clause1_IntoIter) (iter : Clause1_IntoIter) (me : linear_map.LinearMap K V) :
+  {K : Type} {V : Type} {T : Type} {Clause1_IntoIter : Type} (corecmpEqInst :
+  core.cmp.Eq K) (coreitertraitscollectIntoIteratorTPairClause1_IntoIterInst :
+  core.iter.traits.collect.IntoIterator T (K × V) Clause1_IntoIter)
+  (iter : Clause1_IntoIter) (me : linear_map.LinearMap K V) :
   Result (linear_map.LinearMap K V)
   := do
   loop
     (fun (iter1, me1) =>
       linear_map.LinearMap.Insts.CoreIterTraitsCollectFromIteratorPair.from_iter_loop.body
-      corecmpEqInst coreitertraitscollectIntoIteratorPPairClause1_IntoIterInst
+      corecmpEqInst coreitertraitscollectIntoIteratorTPairClause1_IntoIterInst
       iter1 me1)
     (iter, me)
 

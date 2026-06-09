@@ -8,10 +8,39 @@
   - `Can't end abstraction N as it is set as non-endable` — `linear_map.rs:31` (`index_of`), `:97`/`:104` (`values`/`keys`). These return `impl Iterator<Item = &V>`; the closure captures/returns a borrow into the map and aeneas's backward-function/borrow model rejects it.
   - `Could not translate the body of function … ::values/keys/index_of::{impl FnMut<…> …}::call_mut because of previous error` — the `FnMut` closure-impl bodies.
   - `Internal error` at `apply_to_chunks` (lib.rs:470, `H: FnMut(&[I::Item])`) — Compiler source `Translate.ml:289`.
-- **Root cause:** aeneas's handling of closures — specifically (1) `FnMut`/`FnOnce` closure-impl body translation, (2) closures that capture or return **borrows** (the non-endable-abstraction borrow model), and (3) resolving the iterator associated `Item` type-var inside generic adapter bodies.
-- **Fix location:** `repos/aeneas/src` — closure translation and `symbolic/SymbolicToPure.ml` (backward functions / borrow handling); `Translate.ml:289` for the closure internal-error. **Deepest** of the p3-util B items — likely needs real design work; scope carefully before editing.
+- **Root cause / status — this is THREE distinct aeneas bugs (confirmed via `-print-error-emitters`):**
+  - **0002-A — `apply_to_chunks` higher-ranked closure clause — FIXED-LOCALLY.** `H: FnMut(&[I::Item])`
+    desugars to `for<'a> FnMut(&'a [..])`; `generic_args_of_params_erase_regions`
+    (`src/llbc/Substitute.ml`) asserted the trait clause had no region binder. Fix: erase regions then
+    collapse the vacuous region binder with `subst_remove_binder_zero`. See FORK-CHANGELOG. Verified.
+  - **0002-C — `from_iter` loop type-var dropped — FIXED-LOCALLY.** `filter_generic_params_used_in_texpr`
+    (`src/pure/PureUtils.ml`) filtered out a type var (`T`) still referenced by a *kept* trait-clause
+    input's type. Fix: transitive closure over kept clauses. See FORK-CHANGELOG. Verified.
+  - **0002-B — returning borrows through iterator adapters — STILL OPEN (the deep one).**
+    `index_of` (`linear_map.rs:31`), `values` (`:97`), `keys` (`:104`):
+    `Can't end abstraction N as it is set as non-endable` at `interp/InterpBorrows.ml:1203`
+    (the `Interp.ml:550` line is just the "could not translate body" wrapper). During *forward*
+    symbolic execution `region_can_end` is hard-coded `false` (`interp/Interp.ml:284`) so input region
+    abstractions (created in `InterpStatements.ml:511`) are non-endable; these closure/iterator-adapter
+    bodies trigger an attempt to end such an abstraction mid-body. This is **core borrow /
+    backward-function model design work** — a wrong fix risks *unsound* extraction. NOT attempted.
+    **Trace finding (`-log InterpBorrows`, 2026-06-09):** for `keys` (linear_map.rs:104) the
+    non-endable abstraction is `abs@4 = &'_ alloc::vec::Vec<(K,V)> -> SB@4(^4)` — a **shared borrow of
+    the inner `Vec` that escapes through the returned `impl Iterator<Item=&V>`**. The `map` adapter
+    handling tries to end this borrow inside the function body, but the region abstraction for an
+    escaping borrow is non-endable during forward exec. So `values`/`keys` are the
+    "returned iterator holds a borrow of self" case. `index_of` returns `Option<usize>` (no escaping
+    borrow) and fails separately on the closure capturing `&k` — same non-endable-abstraction machinery,
+    different trigger.
+    **Next step:** this is a backward-function/region-model change for borrows escaping through opaque
+    iterator return types — design-level, likely needs Aeneas-team input. A wrong fix would be *unsound*,
+    so do NOT patch blind. Trace file (large) was `/tmp/p3util-trace.log`; reproduce with
+    `aeneas -log InterpBorrows,Interp …`.
+- **Fix location:** `repos/aeneas/src` — 0002-B in `interp/` (borrow model) + `symbolic/SymbolicToPure.ml`.
 - **Fix type:** aeneas-codefix
-- **Decision:** General aeneas limitation, not Plonky3-specific → **upstream-worthy**. Tackle after the cheaper core-model gap (ISSUE-0003).
-- **Status:** open (diagnosed; not yet fixed)
+- **Decision:** General aeneas limitation, not Plonky3-specific → **upstream-worthy** (A and C are small,
+  independent PRs; B is a larger design change).
+- **Status:** 0002-A fixed-locally; 0002-C fixed-locally; **0002-B open (deep, not attempted)**. p3-util
+  aeneas-stage error count is down from the original to just the 0002-B borrow errors.
 - **Re-test:** `scripts/extract.sh p3-util`
 - **Note:** charon translates all of these without error — purely aeneas-side.

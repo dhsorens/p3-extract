@@ -64,6 +64,6 @@ is regenerated from `harness/*/STATE` by `scripts/status.sh` — don't hand-edit
 
 | crate | stage | result | issue |
 |-------|-------|--------|-------|
-| p3-util | aeneas | fail | 0002,0003,0004 |
+| p3-util | aeneas | fail |  |
 
 <!-- STATUS:END -->
