@@ -32,10 +32,20 @@
     "returned iterator holds a borrow of self" case. `index_of` returns `Option<usize>` (no escaping
     borrow) and fails separately on the closure capturing `&k` — same non-endable-abstraction machinery,
     different trigger.
-    **Next step:** this is a backward-function/region-model change for borrows escaping through opaque
-    iterator return types — design-level, likely needs Aeneas-team input. A wrong fix would be *unsound*,
-    so do NOT patch blind. Trace file (large) was `/tmp/p3util-trace.log`; reproduce with
-    `aeneas -log InterpBorrows,Interp …`.
+    **SHARPENED via minimal repro (`repro/linear-map-borrows/`, 2026-06-09):** the bug is NOT about the
+    borrow escaping through the *outer* function's returned iterator. A control function `iter(&self) ->
+    impl Iterator<Item=&(K,V)>` = `self.0.iter()` (escaping borrow, **no closure**) extracts **cleanly**.
+    The three failing functions (`keys`, `values`, `index_of`) all fail **inside the closure's
+    `FnMut::call_mut` body** (the outer fn only fails "because of previous error"). The closure is modeled
+    correctly — `|(k,_)| k : FnMut(&(K,V)) -> &K` becomes pure `(K×V) -> Result (K × closure-state)` (shared
+    borrows erased) — but aeneas emits `sorry` for its body, raising the non-endable-abstraction error
+    while synthesizing it. So 0002-B = **aeneas fails to synthesize `FnMut::call_mut` for a closure that
+    takes a borrow argument and returns/uses a borrow projection of it** (simplest case: `|(k,_)| k`).
+    Likely the `&mut self` closure-state region abstraction interacting with the argument/return borrow.
+    **Next step:** Step 2 of the plan — test this repro against upstream aeneas (closures are an actively
+    evolving area); if not already fixed, targeted soundness-careful fix. A wrong fix would be *unsound*,
+    so do NOT patch blind. Repro extract cmd: `charon cargo --preset=aeneas` then `aeneas -backend lean
+    -print-error-emitters` (see plan).
 - **Fix location:** `repos/aeneas/src` — 0002-B in `interp/` (borrow model) + `symbolic/SymbolicToPure.ml`.
 - **Fix type:** aeneas-codefix
 - **Decision:** General aeneas limitation, not Plonky3-specific → **upstream-worthy** (A and C are small,

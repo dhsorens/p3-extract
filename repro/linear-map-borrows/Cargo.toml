@@ -1,0 +1,12 @@
+[package]
+name = "linear_map_borrows"
+version = "0.1.0"
+edition = "2021"
+
+# Minimal standalone reproduction of ISSUE-0002-B (aeneas "Can't end abstraction
+# ... non-endable" on functions whose borrows escape through returned iterators /
+# borrow-capturing closures). No Plonky3 dependencies — mirrors p3-util's
+# LinearMap shapes only. See issues/ISSUE-0002-aeneas-closures-borrows.md.
+
+[lib]
+path = "src/lib.rs"
