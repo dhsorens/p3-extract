@@ -1,0 +1,12 @@
+[package]
+name = "closure_borrow"
+version = "0.1.0"
+edition = "2021"
+
+# Ultra-minimal reproduction of ISSUE-0002-B, reduced from repro/linear-map-borrows.
+# Concrete types, no iterators, no generics. `plain` is the control (a regular fn
+# returning a borrow projection — extracts fine); `via_closure` is the same shape
+# routed through a closure's Fn::call body, which aeneas fails to synthesize.
+
+[lib]
+path = "src/lib.rs"

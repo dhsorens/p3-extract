@@ -33,3 +33,28 @@ impl<K: Eq, V> LinearMap<K, V> {
         self.0.iter().position(|(kk, _)| kk == k)
     }
 }
+
+// ---------------------------------------------------------------------------
+// Bisection probes: do closures that return a borrow projection fail WITHOUT
+// any iterator adapter? This tells us whether 0002-B lives in generic closure
+// `call_mut` synthesis or only in the iterator-adapter interaction.
+
+/// Probe B: closure returning a borrow projection, passed through a generic
+/// `Fn`-bound function. No iterator involved.
+fn apply<'a, K, V, F: Fn(&'a (K, V)) -> &'a K>(f: F, x: &'a (K, V)) -> &'a K {
+    f(x)
+}
+
+pub fn probe_generic_fn<K, V>(pair: &(K, V)) -> &K {
+    apply(|p| &p.0, pair)
+}
+
+/// Probe C: a closure that captures a borrow and returns bool (like index_of's),
+/// passed through a generic `Fn` bound. No iterator involved.
+fn apply_pred<K, V, F: Fn(&(K, V)) -> bool>(f: F, x: &(K, V)) -> bool {
+    f(x)
+}
+
+pub fn probe_capture_pred<K: Eq, V>(pair: &(K, V), k: &K) -> bool {
+    apply_pred(|p| &p.0 == k, pair)
+}
