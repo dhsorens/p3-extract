@@ -1,4 +1,4 @@
-# p3-fork
+# p3-extract
 
 Cleanly and correctly extract [Plonky3](https://github.com/Plonky3/Plonky3) through the
 **Charon → LLBC → Aeneas → Lean** verification pipeline, by iterating on fixes to our own

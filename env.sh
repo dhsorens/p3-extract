@@ -10,19 +10,19 @@ if [ -n "${BASH_SOURCE:-}" ]; then
 else
   _p3_self="${(%):-%x}"   # zsh
 fi
-export P3_FORK_DIR="$(cd "$(dirname "$_p3_self")" && pwd)"
+export P3_EXTRACT_DIR="$(cd "$(dirname "$_p3_self")" && pwd)"
 
 # Local OCaml switch (created by scripts/setup.sh). Guard so sourcing early is harmless.
-if [ -d "$P3_FORK_DIR/.opam-switch" ]; then
-  eval "$(opam env --switch="$P3_FORK_DIR/.opam-switch" --set-switch 2>/dev/null)"
+if [ -d "$P3_EXTRACT_DIR/.opam-switch" ]; then
+  eval "$(opam env --switch="$P3_EXTRACT_DIR/.opam-switch" --set-switch 2>/dev/null)"
 fi
 
 # Charon ships TWO binaries: `charon` (the cargo/rustc wrapper) invokes `charon-driver`.
 # Both must be discoverable together — putting bin/ on PATH guarantees that.
-export CHARON_BIN="$P3_FORK_DIR/repos/charon/bin/charon"
-export AENEAS_BIN="$P3_FORK_DIR/repos/aeneas/bin/aeneas"
-export AENEAS_LEAN_LIB="$P3_FORK_DIR/repos/aeneas/backends/lean"
+export CHARON_BIN="$P3_EXTRACT_DIR/repos/charon/bin/charon"
+export AENEAS_BIN="$P3_EXTRACT_DIR/repos/aeneas/bin/aeneas"
+export AENEAS_LEAN_LIB="$P3_EXTRACT_DIR/repos/aeneas/backends/lean"
 case ":$PATH:" in
-  *":$P3_FORK_DIR/repos/charon/bin:"*) ;;
-  *) export PATH="$P3_FORK_DIR/repos/charon/bin:$PATH" ;;
+  *":$P3_EXTRACT_DIR/repos/charon/bin:"*) ;;
+  *) export PATH="$P3_EXTRACT_DIR/repos/charon/bin:$PATH" ;;
 esac

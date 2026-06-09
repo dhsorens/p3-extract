@@ -4,8 +4,8 @@
 #   - rewrites the marked region in ROADMAP.md (between STATUS:BEGIN/END)
 #   - rewrites issues/INDEX.md from the ISSUE files
 set -euo pipefail
-P3_FORK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$P3_FORK_DIR"
+P3_EXTRACT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$P3_EXTRACT_DIR"
 
 # ---- collect crate states ------------------------------------------------
 gen_states() {

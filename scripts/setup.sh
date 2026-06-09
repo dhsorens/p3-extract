@@ -12,10 +12,10 @@
 # Re-running skips steps already done. Safe on macOS (uses gmake).
 set -euo pipefail
 
-P3_FORK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$P3_FORK_DIR"
-REPOS="$P3_FORK_DIR/repos"
-SWITCH="$P3_FORK_DIR/.opam-switch"
+P3_EXTRACT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$P3_EXTRACT_DIR"
+REPOS="$P3_EXTRACT_DIR/repos"
+SWITCH="$P3_EXTRACT_DIR/.opam-switch"
 MAKE="${MAKE:-gmake}"
 FORK_OWNER="${FORK_OWNER:-dhsorens}"
 
@@ -92,8 +92,8 @@ fi
 say "Pinning harness Lean toolchain to the Aeneas backend's toolchain"
 AENEAS_LEAN_TOOLCHAIN="$REPOS/aeneas/backends/lean/lean-toolchain"
 if [ -f "$AENEAS_LEAN_TOOLCHAIN" ]; then
-  cp "$AENEAS_LEAN_TOOLCHAIN" "$P3_FORK_DIR/harness/lean-toolchain"
-  echo "harness lean-toolchain = $(cat "$P3_FORK_DIR/harness/lean-toolchain")"
+  cp "$AENEAS_LEAN_TOOLCHAIN" "$P3_EXTRACT_DIR/harness/lean-toolchain"
+  echo "harness lean-toolchain = $(cat "$P3_EXTRACT_DIR/harness/lean-toolchain")"
 else
   echo "WARNING: aeneas backends/lean/lean-toolchain not found; set harness/lean-toolchain manually"
 fi
@@ -105,8 +105,8 @@ say "Recording pinned commits in ./PINS"
   echo "charon   $(git -C "$REPOS/charon"  rev-parse HEAD)"
   echo "aeneas   $(git -C "$REPOS/aeneas"  rev-parse HEAD)"
   echo "Plonky3  $(git -C "$REPOS/Plonky3" rev-parse HEAD)"
-} > "$P3_FORK_DIR/PINS"
-cat "$P3_FORK_DIR/PINS"
+} > "$P3_EXTRACT_DIR/PINS"
+cat "$P3_EXTRACT_DIR/PINS"
 
 # ---------------------------------------------------------------- smoke test
 say "Smoke test"

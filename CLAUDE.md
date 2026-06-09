@@ -18,7 +18,7 @@ This is the **direct Charon-driven** pipeline (`charon cargo --preset=aeneas`), 
 
 | repo | location | what it is |
 |------|----------|------------|
-| infra (this) | `p3-fork/` | scripts, docs, ROADMAP, issues, Lean harness |
+| infra (this) | `p3-extract/` | scripts, docs, ROADMAP, issues, Lean harness |
 | charon fork | `repos/charon/` | `git@github.com:dhsorens/charon`, `upstream`=AeneasVerif/charon |
 | aeneas fork | `repos/aeneas/` | `git@github.com:dhsorens/aeneas`, `upstream`=AeneasVerif/aeneas |
 | Plonky3 | `repos/Plonky3/` | upstream clone (read-only; we never edit Plonky3 source) |
@@ -91,14 +91,14 @@ driver promotes them to `TypesExternal.lean`/`FunsExternal.lean` (no-clobber, so
 ```sh
 # charon — run from inside the crate's source dir to target one workspace member
 cd repos/Plonky3/util
-$CHARON_BIN cargo --preset=aeneas --dest <p3-fork>/harness/crates/p3-util/llbc [opaque/exclude flags]
+$CHARON_BIN cargo --preset=aeneas --dest <p3-extract>/harness/crates/p3-util/llbc [opaque/exclude flags]
 
 # aeneas — LLBC -> Lean, into the shared src tree under the crate's namespace
-$AENEAS_BIN -backend lean -split-files -subdir P3Util -dest <p3-fork>/harness/src \
+$AENEAS_BIN -backend lean -split-files -subdir P3Util -dest <p3-extract>/harness/src \
   harness/crates/p3-util/llbc/p3_util.llbc
 
 # lean — build just this crate's lib in the shared package
-cd <p3-fork>/harness && lake build P3Util
+cd <p3-extract>/harness && lake build P3Util
 ```
 
 **First Lean build** needs the Mathlib olean cache, or it compiles Mathlib from source for hours:
@@ -196,3 +196,10 @@ The harness Lean toolchain (`harness/lean-toolchain`) **must equal**
   hence bottom-up tiering + `--include`/`--start-from`/opaque masks.
 - **Version skew:** the symlink keeps the LLBC schema consistent; rebuild aeneas after any charon
   format change.
+- **Renaming the project root breaks the opam switch:** the local `.opam-switch` bakes the project's
+  absolute path into ~10 config files (`_opam/lib/ocaml/Makefile.config`, `findlib.conf`,
+  `config.status`, …), so moving/renaming the root makes `build-aeneas.sh` fail with
+  `Makefile.config: No such file or directory`. The scripts themselves are path-agnostic (they
+  resolve the root via `BASH_SOURCE`), but the switch is not relocatable — `rm -rf .opam-switch &&
+  scripts/setup.sh` to recreate it (forks/Plonky3 are skipped if already cloned, so only the switch +
+  OCaml deps rebuild).

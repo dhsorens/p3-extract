@@ -19,20 +19,20 @@
 # Override by putting the dir name in harness/crates/<crate>/CRATE_DIR.
 set -uo pipefail
 
-P3_FORK_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-source "$P3_FORK_DIR/env.sh"
+P3_EXTRACT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+source "$P3_EXTRACT_DIR/env.sh"
 
 CRATE="${1:?usage: extract.sh <p3-crate>   e.g. p3-util}"
-HARNESS="$P3_FORK_DIR/harness"
+HARNESS="$P3_EXTRACT_DIR/harness"
 LEAN_SRC="$HARNESS/src"
 C="$HARNESS/crates/$CRATE"               # per-crate working data
 LLBC_DIR="$C/llbc"
-LOGDIR="$P3_FORK_DIR/logs/$CRATE"
+LOGDIR="$P3_EXTRACT_DIR/logs/$CRATE"
 mkdir -p "$C" "$LLBC_DIR" "$LOGDIR" "$LEAN_SRC"
 
 # crate name -> source dir and llbc basename
 if [ -f "$C/CRATE_DIR" ]; then SRCDIR_NAME="$(cat "$C/CRATE_DIR")"; else SRCDIR_NAME="${CRATE#p3-}"; fi
-SRCDIR="$P3_FORK_DIR/repos/Plonky3/$SRCDIR_NAME"
+SRCDIR="$P3_EXTRACT_DIR/repos/Plonky3/$SRCDIR_NAME"
 LLBC_NAME="${CRATE//-/_}"                 # p3-util -> p3_util
 TS="$(date +%Y%m%dT%H%M%S)"
 
