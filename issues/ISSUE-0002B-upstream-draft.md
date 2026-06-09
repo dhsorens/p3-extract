@@ -44,14 +44,35 @@ The closure's `Fn::call` body is emitted as `sorry`; `via_closure` then fails "b
 - **Not already fixed upstream:** `AeneasVerif/aeneas` `main` is 1 unrelated commit ahead of our pin
   `39c6a720` (a Lean tactic), same `charon-pin` `9dd7f23c`.
 
-## Open question for maintainers / for the fix
-Why does forward synthesis of the closure `call` attempt to *end* the return borrow's (frozen)
-abstraction, when the equivalent plain function does not? Is the closure-call region/abstraction
-setup (env region + tupled borrow args) producing a frozen abstraction for the return reborrow that
-should instead be left for the backward function? Fix is somewhere in
-`src/interp/InterpBorrows.ml` (end_borrow/give_back/`end_abs_aux`:1199) and/or the region-group
-setup for closure-call signatures (`src/interp/Interp.ml` region groups, `RegionsHierarchy`).
-Soundness-critical — must not end a borrow that escapes to the caller.
+## Localization (deepened)
+The failure is during **backward-function synthesis**, not forward execution:
+`Aeneas__Interp.evaluate_function_symbolic_synthesize_backward_from_return` (`src/interp/Interp.ml:319-428`).
+For region group `back_id` it ends that group's *input* abstraction (`:414-423`); the borrow chain
+reaches the **return** borrow's abstraction `abs@4`, but `region_can_end` (`:386`) only allows
+`back_id` + its ancestor region groups, and `abs@4`'s group is neither → non-endable → error.
+
+**Root cause:** the region-group hierarchy computed for the closure-`call` signature does not relate
+the argument-borrow region group and the return-borrow region group, so neither is an ancestor of the
+other. Evidence from the LLBC signatures:
+- `plain : fn(&'0 (u32,u32)) -> &'? u32` — charon reuses the **same** region for arg and return
+  (`&p.0` has the same lifetime as `p`): both `Ref(Var Free 0, …, Shared)`. One region group; the
+  backward function ends it cleanly.
+- closure `call` — arg and return get **distinct** regions: self `Ref(Free 2,…)`, return
+  `Ref(Free 1,…)`, arg-tuple region `Free 0`. The relationship "return borrows from arg" is not
+  reflected as a region-group ancestry, so backward synthesis for one group can't end the other's
+  abstraction.
+
+`compute_regions_hierarchy_for_sig` (`src/llbc/RegionsHierarchy.ml:40`) builds groups from the SCCs of
+**explicit region-outlives** edges only (`:99-100`) plus the borrow structure. The likely fix is on one
+of two sides (TBD): (a) **charon** should emit the arg→return region-outlives relationship for closure
+`call` signatures (so the hierarchy links the groups), or (b) **aeneas** should derive it from the
+input/output borrow structure when building the hierarchy. Soundness-critical — the hierarchy *is* the
+borrow-check; must not end a borrow that escapes to the caller.
+
+## Open question for maintainers
+Is the missing arg→return region relationship for closure `call` signatures a charon-side omission or
+an aeneas regions-hierarchy gap? (Plain functions don't hit it because charon reuses one region for a
+same-lifetime reborrow.)
 
 ## Status
 Diagnosed + minimally reproduced. Self-fix is deep symbolic-borrow-model work; **at the "stuck"
